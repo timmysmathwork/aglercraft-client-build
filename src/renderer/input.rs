@@ -1185,6 +1185,12 @@ fn handle_mouse_input_desktop(
     let just = |a| binds.just(a, &keys, &buttons) && !binds.screen_owned(a, owned);
     intent.hold(down(Action::Attack), down(Action::Use));
     intent.click(just(Action::Attack), just(Action::Use));
+    if just(Action::Attack) {
+        crate::modules::combat_hud::track_click(0);
+    }
+    if just(Action::Use) {
+        crate::modules::combat_hud::track_click(1);
+    }
     if just(Action::PickItem) {
         intent.pick(keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight));
     }

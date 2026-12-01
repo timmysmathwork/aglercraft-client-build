@@ -1,6 +1,14 @@
 use super::*;
 use crate::renderer::{HumanoidAnim, PendingSection};
 
+#[derive(Clone, Default)]
+pub struct TargetInfo {
+    pub name: String,
+    pub health: f32,
+    pub max_health: f32,
+    pub distance: f32,
+}
+
 #[derive(Default)]
 pub struct SessionState {
     pub pending_chunks: std::collections::VecDeque<PendingSection>,
@@ -126,6 +134,8 @@ pub struct SessionState {
     pub targeted_block: Option<TargetedBlock>,
     pub targeted_entity: bool,
     pub crosshair_entity: Option<i32>,
+    pub own_uuid: u128,
+    pub target_info: Option<TargetInfo>,
     pub aim_target: Option<i32>,
     pub auto_mine: Option<MineIntent>,
     pub auto_mace: Option<CameraAim>,

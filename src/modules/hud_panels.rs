@@ -31,6 +31,60 @@ const PANELS: &[Panel] = &[
         label: Key::of("modmsg.hud_panel.armor"),
         draw: super::extra_hud::draw_armor,
     },
+    Panel {
+        module: Id::CpsCounter,
+        def: ModPanel { key: "mod:builtin.combat_hud/cps", label: "", w: 56.0, h: 13.0, anchor: Anchor::TopRight, offset: Vec2::new(-2.0, 26.0) },
+        label: Key::of("modmsg.hud_panel.cps"),
+        draw: super::combat_hud::draw_cps,
+    },
+    Panel {
+        module: Id::ComboCounter,
+        def: ModPanel { key: "mod:builtin.combat_hud/combo", label: "", w: 66.0, h: 13.0, anchor: Anchor::TopRight, offset: Vec2::new(-2.0, 44.0) },
+        label: Key::of("modmsg.hud_panel.combo"),
+        draw: super::combat_hud::draw_combo,
+    },
+    Panel {
+        module: Id::HealthDisplay,
+        def: ModPanel { key: "mod:builtin.combat_hud/health", label: "", w: 104.0, h: 13.0, anchor: Anchor::TopLeft, offset: Vec2::new(2.0, 26.0) },
+        label: Key::of("modmsg.hud_panel.health"),
+        draw: super::combat_hud::draw_health,
+    },
+    Panel {
+        module: Id::KillCounter,
+        def: ModPanel { key: "mod:builtin.combat_hud/kills", label: "", w: 82.0, h: 26.0, anchor: Anchor::TopLeft, offset: Vec2::new(2.0, 44.0) },
+        label: Key::of("modmsg.hud_panel.kills"),
+        draw: super::combat_hud::draw_kills,
+    },
+    Panel {
+        module: Id::PingDisplay,
+        def: ModPanel { key: "mod:builtin.combat_hud/ping", label: "", w: 78.0, h: 13.0, anchor: Anchor::TopLeft, offset: Vec2::new(2.0, 76.0) },
+        label: Key::of("modmsg.hud_panel.ping"),
+        draw: super::combat_hud::draw_ping,
+    },
+    Panel {
+        module: Id::PingGraph,
+        def: ModPanel { key: "mod:builtin.combat_hud/ping_graph", label: "", w: 92.0, h: 30.0, anchor: Anchor::TopLeft, offset: Vec2::new(2.0, 94.0) },
+        label: Key::of("modmsg.hud_panel.ping_graph"),
+        draw: super::combat_hud::draw_ping_graph,
+    },
+    Panel {
+        module: Id::ReachDisplay,
+        def: ModPanel { key: "mod:builtin.combat_hud/reach", label: "", w: 88.0, h: 13.0, anchor: Anchor::Bottom, offset: Vec2::new(60.0, -44.0) },
+        label: Key::of("modmsg.hud_panel.reach"),
+        draw: super::combat_hud::draw_reach,
+    },
+    Panel {
+        module: Id::TargetHud,
+        def: ModPanel { key: "mod:builtin.combat_hud/target", label: "", w: 114.0, h: 39.0, anchor: Anchor::Top, offset: Vec2::new(0.0, 2.0) },
+        label: Key::of("modmsg.hud_panel.target"),
+        draw: super::combat_hud::draw_target,
+    },
+    Panel {
+        module: Id::Keystrokes,
+        def: ModPanel { key: "mod:builtin.combat_hud/keystrokes", label: "", w: 60.0, h: 64.0, anchor: Anchor::BottomRight, offset: Vec2::new(-2.0, -64.0) },
+        label: Key::of("modmsg.hud_panel.keystrokes"),
+        draw: super::combat_hud::draw_keystrokes,
+    },
 ];
 #[cfg(not(feature = "click_gui"))]
 const PANELS: &[Panel] = &[];

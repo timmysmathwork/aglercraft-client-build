@@ -74,6 +74,9 @@ pub fn draw(
             attack_strength: s.session.attack_strength,
             attack_delay: s.session.attack_delay,
             targeted_entity: s.session.targeted_entity,
+            move_flags: s.move_flags,
+            own_uuid: s.session.own_uuid,
+            target_info: s.session.target_info.clone(),
             container_title: if state.screen.is_container() {
                 s.session.container_title.clone()
             } else {

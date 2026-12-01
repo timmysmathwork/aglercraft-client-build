@@ -1,12 +1,10 @@
 {
   "modmsg.list.preset.defaults": "Defaults",
   "modmsg.list.preset.none": "None",
-
   "modmsg.hud_panel.armor": "Armor",
   "modmsg.hud_panel.seed_cracker": "Seed Cracker",
   "modmsg.hud_panel.auto_mine": "AutoMine",
   "modmsg.hud_panel.auto_farm": "AutoFarm",
-
   "modmsg.coord_logger.wither": "Wither spawned",
   "modmsg.coord_logger.dragon": "Ender dragon died",
   "modmsg.coord_logger.end_portal": "End portal opened",
@@ -23,13 +21,11 @@
   "modmsg.coord_logger.compass.sw": "SW",
   "modmsg.coord_logger.compass.w": "W",
   "modmsg.coord_logger.compass.nw": "NW",
-
   "modmsg.gamemode.survival": "Survival",
   "modmsg.gamemode.creative": "Creative",
   "modmsg.gamemode.adventure": "Adventure",
   "modmsg.gamemode.spectator": "Spectator",
   "modmsg.gamemode.changed": "%1$s changed gamemode: %2$s -> %3$s",
-
   "modmsg.ui_utils.sent": "Sent %s packets.",
   "modmsg.ui_utils.dropped": "Dropped %s packets (Send packets is off).",
   "modmsg.ui_utils.status_disconnected": "Disconnected",
@@ -72,5 +68,14 @@
   "modmsg.ui_utils.form.invalid": "Invalid arguments!",
   "modmsg.ui_utils.form.not_connected": "You must be connected to a server!",
   "modmsg.ui_utils.form.sent": "Sent successfully!",
-  "modmsg.ui_utils.not_built": "UI Utils: not in this build (the ui_utils feature)"
+  "modmsg.ui_utils.not_built": "UI Utils: not in this build (the ui_utils feature)",
+  "modmsg.hud_panel.cps": "CPS Counter",
+  "modmsg.hud_panel.combo": "Combo Counter",
+  "modmsg.hud_panel.health": "Health Display",
+  "modmsg.hud_panel.kills": "Kill Counter",
+  "modmsg.hud_panel.ping": "Ping Display",
+  "modmsg.hud_panel.ping_graph": "Ping Graph",
+  "modmsg.hud_panel.reach": "Reach Display",
+  "modmsg.hud_panel.target": "Target HUD",
+  "modmsg.hud_panel.keystrokes": "Keystrokes"
 }

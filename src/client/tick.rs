@@ -304,7 +304,8 @@ fn read_tick_snapshot(
         use crate::blockentities::sim::PlayerSeen;
         let own_uuid = bot.profile().map(|p| p.uuid.as_u128()).unwrap_or(0);
         let (game_time, client_ticks, players) = {
-            let s = shared.lock().unwrap();
+            let mut s = shared.lock().unwrap();
+            s.session.own_uuid = own_uuid;
             let own = PlayerSeen {
                 feet: s.session.player_pos,
                 uuid: own_uuid,

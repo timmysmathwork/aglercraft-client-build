@@ -126,10 +126,14 @@ pub(crate) fn handle_packet(
             .session
             .last_set_health
             .replace(p.health);
-        if last.is_some_and(|health| p.health < health)
-            && let Some(anim) = anim_states().lock().unwrap().get_mut(&LOCAL_ANIM_ID)
-        {
-            anim.hurt();
+        if last.is_some_and(|health| p.health < health) {
+            crate::modules::combat_hud::note_damaged();
+            if let Some(anim) = anim_states().lock().unwrap().get_mut(&LOCAL_ANIM_ID) {
+                anim.hurt();
+            }
+        }
+        if p.health <= 0.0 {
+            crate::modules::combat_hud::note_death();
         }
     }
     if let ClientboundGamePacket::SetDefaultSpawnPosition(p) = packet {

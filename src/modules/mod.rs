@@ -6,6 +6,7 @@ pub(crate) use edge::{Edge, MS_PER_TICK, Phase, delay_ticks, roll};
 pub mod better_tooltips;
 pub mod blocks;
 pub mod chat_math;
+pub mod combat_hud;
 pub mod commands;
 pub mod coord_logger;
 pub mod extra_hud;

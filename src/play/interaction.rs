@@ -161,11 +161,13 @@ pub fn handle_interaction(bot: &Client, shared: &SharedMutex) {
     let targeted_entity = living_target(bot, crosshair.as_ref());
     let crosshair_entity = picked_entity(bot, crosshair.as_ref());
 
+    let target_info = target_entity_info(bot, crosshair.as_ref());
     let (attack_held, attack_clicked, use_held, use_clicked, pick, attack_strength) = {
         let mut s = shared.lock().unwrap();
         s.session.targeted_block = target;
         s.session.targeted_entity = targeted_entity;
         s.session.crosshair_entity = crosshair_entity;
+        s.session.target_info = target_info;
         let attack_strength = s.session.attack_strength;
         s.session.breaking = breaking;
         if let Some(spawn) = mining_particle {
@@ -208,6 +210,7 @@ pub fn handle_interaction(bot: &Client, shared: &SharedMutex) {
 
 
     crate::modules::new_chunks::tick(shared);
+    crate::modules::combat_hud::tick(bot);
     crate::modules::coord_logger::tick();
     crate::modules::gamemode_notifier::tick(bot);
 
@@ -285,6 +288,7 @@ pub fn handle_interaction(bot: &Client, shared: &SharedMutex) {
             }
             Some(HitResult::Entity(e)) => {
                 bot.attack(e.entity);
+                crate::modules::combat_hud::note_attack(bot, e.entity);
                 crate::client::tick::swing_local_player(false, shared);
                 true
             }
@@ -2932,4 +2936,33 @@ mod tests {
         stop_using_item();
         assert!(!is_using_item());
     }
+}
+
+fn target_entity_info(
+    bot: &Client,
+    crosshair: Option<&HitResult>,
+) -> Option<crate::session::TargetInfo> {
+    let Some(HitResult::Entity(hit)) = crosshair else {
+        return None;
+    };
+    let name = bot
+        .entity_component::<azalea::player::GameProfileComponent>(hit.entity)
+        .map(|p| p.0.name.clone())
+        .ok()?;
+    let health = bot
+        .entity_component::<azalea::entity::metadata::Health>(hit.entity)
+        .map(|h| h.0)
+        .ok()?;
+    let max_health = crate::session::VANILLA_MAX_HEALTH;
+    let eye = bot.eye_position().ok()?;
+    let pos = bot
+        .entity_component::<azalea::entity::Position>(hit.entity)
+        .ok()?;
+    let d = azalea_core::position::Vec3::from(&*pos) - eye;
+    Some(crate::session::TargetInfo {
+        name,
+        health,
+        max_health,
+        distance: (d.x * d.x + d.y * d.y + d.z * d.z).sqrt() as f32,
+    })
 }

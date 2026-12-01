@@ -230,6 +230,7 @@ pub fn draw(
     use bevy::math::Vec2;
 
     let (vw, vh) = (ctx.vw, ctx.vh);
+    crate::modules::combat_hud::draw_hit_indicator(p, vw, vh);
     #[cfg(lua_mods)]
     crate::modules::script::draw_hud(p, vw, vh);
     let editing = hud.editing();

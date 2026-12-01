@@ -821,4 +821,86 @@ modules! {
             "What a line starts with to be run here rather than sent. Never /",
             Text { max_len: 4, default: ".", expand: false, hint: "." };
     }
+
+    CpsCounter / cps_counter: PvpHud, Legit,
+        "Counts your clicks per second, left and right" {
+        SHOW_LEFT: "Left", "Count attack (left) clicks",
+            Toggle { on: true };
+        SHOW_RIGHT: "Right", "Count use (right) clicks",
+            Toggle { on: true };
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    ComboCounter / combo_counter: PvpHud, Legit,
+        "Counts consecutive hits you land; the count resets when you get hit or stop attacking" {
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    HealthDisplay / health_display: PvpHud, Legit,
+        "Shows your health as a number beside the vanilla hearts" {
+        ABSORPTION: "Absorption", "Also show absorption hearts above your health",
+            Toggle { on: true };
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    HitIndicator / hit_indicator: PvpHud, Legit,
+        "Flashes four corner brackets around the crosshair when one of your hits lands" {
+        SIZE: "Size", "Length of each bracket arm in pixels",
+            Slider { min: 4.0, max: 16.0, value: 8.0, decimals: 0 };
+        GAP: "Gap", "Distance from the crosshair to the brackets",
+            Slider { min: 2.0, max: 12.0, value: 6.0, decimals: 0 };
+    }
+
+    KillCounter / kill_counter: PvpHud, Legit,
+        "Counts mobs and players you kill this session" {
+        DEATHS: "Deaths", "Also count your deaths and show a kills to deaths ratio",
+            Toggle { on: true };
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    PingDisplay / ping_display: PvpHud, Legit,
+        "Shows the latency the server reports for your connection" {
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    PingGraph / ping_graph: PvpHud, Legit,
+        "Plots your server-reported latency over time as a small bar chart" {
+        SAMPLES: "Samples", "How many seconds of history the graph keeps",
+            Slider { min: 20.0, max: 120.0, value: 60.0, decimals: 0 };
+        BACKGROUND: "Background", "Draw a dark panel behind the graph",
+            Toggle { on: true };
+    }
+
+    ReachDisplay / reach_display: PvpHud, Legit,
+        "Shows how far the entity you last attacked was, measured client-side" {
+        DECIMALS: "Decimals", "Digits shown after the decimal point",
+            Slider { min: 0.0, max: 2.0, value: 2.0, decimals: 0 };
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    TargetHud / target_hud: PvpHud, Legit,
+        "Shows the name, health and distance of the entity under your crosshair" {
+        SHOW_HEALTH: "Health", "Show the target's health",
+            Toggle { on: true };
+        SHOW_DISTANCE: "Distance", "Show how far the target is",
+            Toggle { on: true };
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    Keystrokes / keystrokes: PvpHud, Legit,
+        "Shows which movement keys, sprint, jump and mouse buttons are held" {
+        SHOW_MOUSE: "Mouse", "Show the left and right mouse buttons",
+            Toggle { on: true };
+        SHOW_JUMP: "Jump", "Always show the jump bar, even when the jump key is up",
+            Toggle { on: false };
+        BACKGROUND: "Background", "Give the unpressed keys a dark fill",
+            Toggle { on: true };
+    }
 }

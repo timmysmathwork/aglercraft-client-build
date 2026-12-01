@@ -232,11 +232,16 @@ impl Game {
 
 const LAYERS: usize = crate::gui::hud_layout::MOD_PANELS + 3;
 
-#[derive(Default)]
 pub(super) struct HudFrame {
     cmds: Vec<Cmd>,
     ranges: [(u32, u32); LAYERS],
     text: String,
+}
+
+impl Default for HudFrame {
+    fn default() -> Self {
+        Self { cmds: Vec::new(), ranges: [(0, 0); LAYERS], text: String::new() }
+    }
 }
 
 impl HudFrame {
