@@ -4,8 +4,14 @@ Repo: /home/z/my-project/torch-client (12 commits on top of upstream 532981e)
 Verified: `cargo check --bin torch-client` passes with BOTH feature sets:
 - default features (no click_gui)
 - `--features "click_gui,lua_mods"` (the desktop GUI preset, minus removed seed_cracker)
-A full `cargo build` (link validation) runs at the end of the session; see the
-final message for its result.
+Link validation: `cargo build --bin torch-client` SUCCEEDS in-sandbox with a
+memory-light profile (`CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_OPT_LEVEL=0
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_INCREMENTAL=false`) — binary linked
+(245 MB debug). At the repo's default dev profile the final crate exceeds this
+sandbox's 4 GB RAM during codegen (rustc killed without diagnostics, both
+bevy_pbr and torch-client, only when two big crates compile in parallel);
+single-job + opt-level 0 avoids it. Machines with 8+ GB build the default
+profile normally.
 
 ## Delivered
 1. CHEAT REMOVAL (31 modules + infra deleted): KillAura, CrystalAura, AimAssist,
