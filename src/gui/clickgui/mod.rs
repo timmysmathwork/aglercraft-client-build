@@ -17,7 +17,7 @@ use crate::gui::keybinds::Bound;
 use crate::lang::{Key, trf};
 use crate::modules::list::BitList;
 use crate::modules::registry::{
-    Category, Kind, Mode, ModuleIx, SettingDef, module, module_count, option_label,
+    Category, Kind, ModuleIx, SettingDef, module, module_count, option_label,
 };
 use crate::modules::{Value, store};
 use crate::text::contains_ci;
@@ -1680,7 +1680,6 @@ impl ClickGuiState {
                     self.goto = Some(crate::gui::Screen::HudEditor);
                 }
             }
-            ny += NAV_H + NAV_GAP;
         }
 
         // Divider and the module count pinned to the bottom.

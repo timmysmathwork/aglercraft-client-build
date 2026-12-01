@@ -6,7 +6,6 @@ use super::registry::{self, Id, options};
 use super::store;
 use super::Value;
 use crate::gui::painter::Painter;
-use crate::lang::Key;
 
 #[cfg(feature = "click_gui")]
 pub(super) fn color(slot: usize) -> u32 {

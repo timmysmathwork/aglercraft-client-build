@@ -19,7 +19,6 @@ options! {
 use super::store;
 use crate::gui::Snapshot;
 use crate::gui::painter::Painter;
-use crate::lang::Key;
 use crate::session::SharedMutex;
 use crate::text::{LINE_HEIGHT, Span};
 

@@ -1,7 +1,7 @@
 #![cfg_attr(not(feature = "click_gui"), allow(dead_code))]
 
 mod edge;
-pub(crate) use edge::{Edge, MS_PER_TICK, Phase, delay_ticks, roll};
+pub(crate) use edge::{MS_PER_TICK, roll};
 
 pub mod better_tooltips;
 pub mod blocks;

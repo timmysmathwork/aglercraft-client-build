@@ -8,7 +8,6 @@ use std::time::{Duration, Instant};
 use super::registry::{self, Id};
 use super::store;
 use crate::gui::Snapshot;
-use crate::gui::hud_layout::Anchor;
 use crate::gui::painter::Painter;
 use crate::text::LINE_HEIGHT;
 

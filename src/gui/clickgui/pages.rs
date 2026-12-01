@@ -3,7 +3,7 @@
 //! store keep their renderers; these pages are laid out inside the window's
 //! main area, past the sidebar.
 
-use super::{ClickGuiState, Filter, Page, Ui, Window, row_pill, search_field, text_y, theme};
+use super::{ClickGuiState, Filter, Ui, Window, row_pill, search_field, text_y, theme};
 use crate::gui::painter::Painter;
 use crate::modules::registry::{Category, ModuleDef};
 use crate::modules::store;
@@ -481,10 +481,9 @@ impl ClickGuiState {
     /// A short static page: what this is, where it comes from, what it runs.
     pub(super) fn page_about(&mut self, p: &mut Painter, ui: &Ui, active: bool) {
         let look = self.look;
-        let (mx, my, mw, mh) = self.main;
-        let _ = (mx, my, mw, mh, active);
+        let (mx, my, _mw, _mh) = self.main;
+        let _ = (active, ui);
         let x = mx + 14.0;
-        let w = mw - 28.0;
         let mut cy = my + 16.0;
         p.text_plain(
             "TORCH",

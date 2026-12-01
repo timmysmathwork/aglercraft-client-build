@@ -327,26 +327,6 @@ pub fn icon(p: &mut Painter, kind: Icon, x: f32, y: f32, argb: u32) {
             b".######.",
             b"........",
         ],
-        Icon::Plus => &[
-            b"........",
-            b"...##...",
-            b"...##...",
-            b".######.",
-            b".######.",
-            b"...##...",
-            b"...##...",
-            b"........",
-        ],
-        Icon::Check => &[
-            b"........",
-            b"......#.",
-            b".....#..",
-            b"..#.#...",
-            b"..###...",
-            b".##.....",
-            b".#......",
-            b"........",
-        ],
     };
     for (r, row) in rows.iter().enumerate() {
         let mut c = 0;
@@ -383,6 +363,4 @@ pub enum Icon {
     Close,
     Search,
     Trash,
-    Plus,
-    Check,
 }
