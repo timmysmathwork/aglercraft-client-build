@@ -826,7 +826,6 @@ impl Api {
         torch.raw_set("nbt", super::nbt::table(&lua, &ctx)?)?;
         torch.raw_set("net", super::packets::table(&lua, &ctx)?)?;
         torch.raw_set("ghost", super::ghost::table(&lua, &ctx)?)?;
-        torch.raw_set("build", super::build::table(&lua, &ctx)?)?;
         let (blocks, items) = super::blocks::tables(&lua, &ctx)?;
         torch.raw_set("blocks", blocks)?;
         torch.raw_set("items", items)?;
@@ -1397,14 +1396,15 @@ fn module_fn(lua: &Lua, ctx: &Arc<Ctx>) -> mlua::Result<Function> {
             return Err(Error::runtime(format!("{what}: name `{name}` is {chars} characters; 1 to 32")));
         }
         let category = match f.str("category")?.as_deref() {
-            None | Some("misc") => Category::Misc,
-            Some("combat") => Category::Combat,
-            Some("render") => Category::Render,
-            Some("world") => Category::World,
-            Some("movement") => Category::Movement,
+            None | Some("misc") | Some("world") | Some("movement") => Category::Utility,
+            Some("combat") => Category::PvpHud,
+            Some("render") => Category::Visual,
+            Some("utility") => Category::Utility,
+            Some("performance") => Category::Performance,
+            Some("interface") => Category::Interface,
             Some(other) => {
                 return Err(Error::runtime(format!(
-                    "{what}: unknown category `{other}`; one of combat, render, world, movement, misc"
+                    "{what}: unknown category `{other}`; one of pvphud, visual, utility, performance, interface"
                 )));
             }
         };

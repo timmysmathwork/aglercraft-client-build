@@ -5810,14 +5810,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "seedcrack"
-version = "0.1.0"
-source = "git+https://github.com/xpncvr/seedcrack?rev=9d183bf9e0563501cced992be94cd045687f0374#9d183bf9e0563501cced992be94cd045687f0374"
-dependencies = [
- "sha2",
-]
-
-[[package]]
 name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6518,7 +6510,6 @@ dependencies = [
  "rodio",
  "rustls",
  "rustls-pki-types",
- "seedcrack",
  "serde_json",
  "sha1",
  "sha2",
@@ -6530,6 +6521,7 @@ dependencies = [
  "uuid",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "wayland-sys",
  "web-sys",
  "web-time",
  "webpki-roots 1.0.9",
@@ -7617,7 +7609,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 name = "winit"
 version = "0.30.13"
 source = "git+https://github.com/xpncvr/winit?rev=fc822188fbe7f39fff62a2b269266ef3cd84dc74#fc822188fbe7f39fff62a2b269266ef3cd84dc74"
-
 dependencies = [
  "ahash",
  "android-activity",

@@ -627,8 +627,6 @@ fn run(args: platform::cli::Args) -> eyre::Result<()> {
     gui::tooltip::install_chat_lookup();
     #[cfg(feature = "render_lod")]
     client::lod::cache::install();
-    #[cfg(feature = "ui_utils")]
-    crate::modules::ui_utils::install();
     let tracing = crate::diag::trace_enabled();
     if tracing
         && azalea_protocol::packet_trace::set_sent_packet_hook(Box::new(move |p| {

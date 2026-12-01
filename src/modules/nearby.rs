@@ -19,12 +19,7 @@ pub struct Seen<'a> {
 
 impl Seen<'_> {
     pub fn protected(&self) -> bool {
-        self.kind == EntityKind::Player
-            && super::friends::guarding()
-            && self
-                .world
-                .get::<azalea::player::GameProfileComponent>(self.entity)
-                .is_some_and(|p| super::friends::is_friend(&p.0.name))
+        false
     }
 }
 

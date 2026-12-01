@@ -19,7 +19,6 @@ use azalea_protocol::packets::game::s_move_player_status_only::ServerboundMovePl
 use azalea_protocol::packets::game::s_player_command::{Action, ServerboundPlayerCommand};
 use azalea_registry::builtin::MobEffect;
 
-use crate::play::flight::{JustToggledFlight, flight_pre_travel};
 
 const SLOTS: [EquipmentSlot; 6] = [
     EquipmentSlot::Mainhand,
@@ -33,16 +32,27 @@ const SLOTS: [EquipmentSlot; 6] = [
 #[derive(Resource, Default)]
 struct WasJumping(bool);
 
+#[derive(Resource, Default)]
+struct JumpEdge {
+    jump: bool,
+}
+
+fn jump_edge(mut edge: ResMut<JumpEdge>) {
+    edge.jump = crate::SHARED
+        .get()
+        .map_or(false, |s| s.lock().unwrap().move_flags & crate::session::MOVE_JUMP != 0);
+}
+
 pub struct ElytraPlugin;
 
 impl Plugin for ElytraPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<WasJumping>().add_systems(
+        app.init_resource::<WasJumping>().init_resource::<JumpEdge>().add_systems(
             GameTick,
-            (
+            (jump_edge.in_set(PhysicsSystems),
                 start_fall_flying
                     .in_set(PhysicsSystems)
-                    .after(flight_pre_travel)
+                    .after(jump_edge)
                     .before(travel),
                 stop_on_climbable.in_set(PhysicsSystems).after(travel),
                 firework_boost.after(azalea::movement::send_position),
@@ -97,7 +107,7 @@ fn start_fall_flying(
         ),
         (With<LocalEntity>, With<HasClientLoaded>),
     >,
-    just_toggled: Res<JustToggledFlight>,
+    just_toggled: Res<JumpEdge>,
     mut was_jumping: ResMut<WasJumping>,
     mut commands: Commands,
 ) {
@@ -107,7 +117,7 @@ fn start_fall_flying(
         let jump = just_toggled.jump;
         let pressed = jump && !was_jumping.0;
         was_jumping.0 = jump;
-        if !pressed || just_toggled.toggled || **on_climbable {
+        if !pressed || **on_climbable {
             continue;
         }
 
@@ -124,17 +134,6 @@ fn start_fall_flying(
         }
 
         **fall_flying = true;
-        if crate::modules::no_fall::enabled() {
-            commands.trigger(SendGamePacketEvent::new(
-                entity,
-                ServerboundMovePlayerStatusOnly {
-                    flags: MoveFlags {
-                        on_ground: false,
-                        horizontal_collision: physics.horizontal_collision,
-                    },
-                },
-            ));
-        }
         commands.trigger(SendGamePacketEvent::new(
             entity,
             ServerboundPlayerCommand {

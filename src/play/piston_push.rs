@@ -55,9 +55,7 @@ impl Plugin for PistonPushPlugin {
             GameTick,
             (
                 set_moving_blocks.before(PhysicsSystems),
-                tick_moving_blocks
-                    .after(azalea::movement::send_position)
-                    .after(crate::play::flight::flight_anti_kick),
+                tick_moving_blocks.after(azalea::movement::send_position),
             ),
         );
     }

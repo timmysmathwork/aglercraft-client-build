@@ -5,8 +5,6 @@ pub(crate) mod calendar;
 pub(crate) mod chunk_tracking;
 pub(crate) mod combat;
 pub(crate) mod datapack;
-#[cfg(feature = "ui_utils")]
-pub(crate) mod dismount;
 pub(crate) mod dye;
 pub(crate) mod fall;
 pub(crate) mod hash;

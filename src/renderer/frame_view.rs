@@ -89,8 +89,6 @@ pub struct FrameView {
     pub targeted_block: Option<TargetedBlock>,
     #[cfg(feature = "skins")]
     pub local_skin: crate::client::skins::SkinState,
-    #[cfg(feature = "click_gui")]
-    pub esp: Arc<crate::modules::esp::EspFrame>,
 }
 
 impl FrameView {
@@ -195,7 +193,6 @@ impl FrameView {
         }
         #[cfg(feature = "click_gui")]
         {
-            self.esp = session.esp.clone();
         }
         if in_game {
             if self.block_entities_version != session.block_entities_version {

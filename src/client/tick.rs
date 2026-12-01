@@ -914,10 +914,6 @@ pub(crate) fn handle_tick(bot: &Client, shared: &SharedMutex) {
     if closing {
         shared.lock().unwrap().session.horse = None;
     }
-    #[cfg(feature = "ui_utils")]
-    crate::modules::ui_utils::tick(bot, shared);
-    #[cfg(all(feature = "click_gui", not(feature = "ui_utils")))]
-    crate::modules::ui_utils::tick(shared);
 
     let world_tick = crate::client::tick_rate::WorldTick::of(bot);
     let Some(snapshot) = read_tick_snapshot(bot, shared, &world_tick) else {
@@ -1490,17 +1486,6 @@ pub(crate) fn handle_tick(bot: &Client, shared: &SharedMutex) {
         crate::modules::hooks::sent_look(bot, shared, camera.yaw, camera.pitch, flags);
     if let Err(e) = bot.set_direction(sent_yaw, sent_pitch) {
         note_movement_write("the look direction", e);
-    }
-    if crate::modules::pathfinder::drives(bot, hand_keys) {
-        let sent = crate::modules::sent::Look {
-            yaw: sent_yaw,
-            pitch: sent_pitch,
-        };
-        let keys = crate::modules::pathfinder::steer(bot, shared, camera, sent);
-        apply_movement(bot, keys, false);
-    } else {
-        crate::modules::pathfinder::publish_look(shared, None);
-        apply_movement(bot, flags, auto_jump_enabled);
     }
 
     if let Some(power) = jump_power {

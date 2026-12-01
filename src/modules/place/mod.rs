@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub(crate) mod aim;
+pub(crate) mod target;
 pub mod bucket;
 pub mod stock;
 
@@ -17,7 +19,7 @@ use azalea_protocol::common::movements::MoveFlags;
 use azalea_protocol::packets::game::s_move_player_rot::ServerboundMovePlayerRot;
 use azalea_registry::builtin::BlockKind;
 
-use crate::modules::scaffold::aim::{WorldCells, face_click};
+use self::aim::{WorldCells, face_click};
 use crate::modules::sent::{self, Look, look_at};
 use crate::play::interaction;
 use crate::play::placement::{Placed, has_use_interaction, predict_placed};

@@ -11,7 +11,7 @@ use super::{
     Click, DIRECTIONS, Fired, Want, candidates_with, distance, face_axis, face_plane, face_points,
     meets,
 };
-use crate::modules::scaffold::aim::WorldCells;
+use super::aim::WorldCells;
 use crate::modules::sent::{self, Look, look_at, view_vector};
 use crate::play::placement::{has_use_interaction, predict_bucket, predict_bucket_fill};
 

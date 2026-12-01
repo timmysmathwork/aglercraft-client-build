@@ -196,11 +196,6 @@ const CFG: &[CfgRow] = &[
         label: Key::of("clickgui.config.text_shadow"),
         field: |l| &mut l.shadow,
     },
-    CfgRow::Toggle {
-        name: "Attack friends",
-        label: Key::of("clickgui.config.attack_friends"),
-        field: |l| &mut l.attack_friends,
-    },
     #[cfg(feature = "audio")]
     CfgRow::Toggle {
         name: "UI Sounds",
@@ -743,8 +738,6 @@ impl Default for ClickGuiState {
         let (look, scale_set) = crate::platform::storage::CLICKGUI
             .load()
             .map_or((Look::default(), false), |text| Look::from_json(&text));
-        crate::modules::friends::set_attack(look.attack_friends);
-        crate::modules::friends::load();
         ClickGuiState {
             look,
             saved: (look, scale_set),
@@ -2585,7 +2578,6 @@ impl ClickGuiState {
         let now = (self.look, self.scale_set);
         if now != self.saved {
             self.saved = now;
-            crate::modules::friends::set_attack(self.look.attack_friends);
             *PENDING_LOOK.lock().unwrap_or_else(|e| e.into_inner()) =
                 Some(self.look.to_json(self.scale_set));
         }

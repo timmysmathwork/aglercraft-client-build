@@ -232,12 +232,6 @@ pub fn draw(
     let (vw, vh) = (ctx.vw, ctx.vh);
     #[cfg(lua_mods)]
     crate::modules::script::draw_hud(p, vw, vh);
-    if let Some(n) = crate::modules::scaffold::count() {
-        let text = n.to_string();
-        p.scaled(2.0, vw / 2.0, vh / 2.0 + 14.0, |p| {
-            p.text_centered(&text, 0.0, 0.0, 0xFF_FF_D0, true);
-        });
-    }
     let editing = hud.editing();
     let atlas = p.atlas;
     let width = |s: &str| atlas.font.width_str(s);

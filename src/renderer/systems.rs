@@ -549,28 +549,12 @@ fn setup(
 
     #[cfg(feature = "click_gui")]
     {
-        let esp_mat = esp_materials.add(crate::renderer::esp_material::EspMaterial::default());
-        let (entity, mesh) = spawn_overlay(
-            &mut commands,
-            &mut meshes,
-            super::overlays::empty_esp_mesh(),
-            esp_mat,
-            super::overlays::EspMarker,
-        );
-        commands.insert_resource(super::overlays::EspOverlay {
-            entity,
-            mesh,
-            shown: None,
-        });
-    }
-    #[cfg(feature = "click_gui")]
-    {
         use crate::renderer::esp_material::EspMaterial;
         let mut spawn = |through: bool| {
             spawn_overlay(
                 &mut commands,
                 &mut meshes,
-                super::overlays::empty_esp_mesh(),
+                super::overlays::empty_world_mesh(),
                 esp_materials.add(EspMaterial {
                     through,
                     ..EspMaterial::default()
@@ -584,31 +568,6 @@ fn setup(
             tested,
             through,
             shown: None,
-        });
-    }
-    #[cfg(feature = "click_gui")]
-    {
-        use crate::renderer::esp_material::EspMaterial;
-        let material = esp_materials.add(EspMaterial::default());
-        let boxes = spawn_overlay(
-            &mut commands,
-            &mut meshes,
-            super::overlays::empty_esp_mesh(),
-            material.clone(),
-            super::overlays::PlayerEspMarker,
-        );
-        let tracers = spawn_overlay(
-            &mut commands,
-            &mut meshes,
-            super::overlays::empty_esp_lines(),
-            material,
-            super::overlays::PlayerEspMarker,
-        );
-        commands.insert_resource(super::overlays::PlayerEspOverlay {
-            boxes,
-            tracers,
-            shown: false,
-            empty: false,
         });
     }
     #[cfg(lua_mods)]
@@ -3233,31 +3192,7 @@ pub fn run(
         .add_systems(Update, {
             #[cfg(feature = "click_gui")]
             {
-                super::overlays::update_esp
-                    .after(FrameViewSystems)
-                    .run_if(in_state(AppState::InGame))
-            }
-            #[cfg(not(feature = "click_gui"))]
-            {
-                || {}
-            }
-        })
-        .add_systems(Update, {
-            #[cfg(feature = "click_gui")]
-            {
                 super::overlays::update_world_draw
-                    .after(FrameViewSystems)
-                    .run_if(in_state(AppState::InGame))
-            }
-            #[cfg(not(feature = "click_gui"))]
-            {
-                || {}
-            }
-        })
-        .add_systems(Update, {
-            #[cfg(feature = "click_gui")]
-            {
-                super::overlays::update_player_esp
                     .after(FrameViewSystems)
                     .run_if(in_state(AppState::InGame))
             }

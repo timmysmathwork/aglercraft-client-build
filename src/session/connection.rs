@@ -48,8 +48,6 @@ pub struct SessionState {
     pub horse: Option<HorseMenu>,
     pub horse_published_state_id: u32,
     pub inv_actions: Vec<InvAction>,
-    #[cfg(feature = "ui_utils")]
-    pub ui_utils: crate::modules::ui_utils::SessionUi,
     pub hotbar_selected: u8,
     pub health: f32,
     pub health_display: HealthDisplay,
@@ -180,7 +178,6 @@ pub struct SessionState {
     pub tab_list: std::sync::Arc<crate::client::tablist::TabList>,
     pub sidebar: std::sync::Arc<crate::client::tablist::Sidebar>,
     pub boss_bars: std::sync::Arc<Vec<crate::client::bossbar::BossBar>>,
-    pub esp: std::sync::Arc<crate::modules::esp::EspFrame>,
     pub custom_completions: Vec<String>,
     pub entities: std::sync::Arc<Vec<crate::entities::feed::EntityAnim>>,
     pub day_clock: WorldClock,

@@ -1420,8 +1420,6 @@ pub struct GuiState {
     pub slots: slots::SlotState,
     pub container: container::ContainerUi,
     pub recipe_book: recipe_book::RecipeBookUi,
-    #[cfg(feature = "ui_utils")]
-    pub ui_utils: crate::modules::ui_utils::Overlay,
     pub ghost: recipe_book_ghost::GhostSlots,
     pub book_requests: Vec<crate::client::recipes::BookRequest>,
     pub book_clock: Option<f32>,

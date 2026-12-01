@@ -708,29 +708,6 @@ pub(super) fn handle_id(ud: &AnyUserData) -> Option<u64> {
     ud.borrow::<Handle>().ok().map(|h| h.0)
 }
 
-struct BuildCells(Indices);
-
-impl crate::modules::builder::Cells for BuildCells {
-    fn get(&self, index: usize) -> u32 {
-        self.0.get(index)
-    }
-
-    fn each(&self, range: std::ops::Range<usize>, f: &mut dyn FnMut(u32)) {
-        self.0.each(range, f);
-    }
-}
-
-pub(super) fn region_for_build(id: u64, owner: usize) -> Option<crate::modules::builder::Region> {
-    let s = STORE.lock().unwrap_or_else(PoisonError::into_inner);
-    let r = s.regions.get(&id).filter(|r| r.owner == owner)?;
-    Some(crate::modules::builder::Region {
-        origin: r.origin,
-        size: r.size,
-        palette: r.palette.clone(),
-        cells: Arc::new(BuildCells(r.blocks.clone())),
-    })
-}
-
 impl UserData for Handle {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("set", |_, h, spec: Table| {

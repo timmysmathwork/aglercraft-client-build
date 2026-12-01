@@ -191,18 +191,6 @@ pub fn handle_interaction(bot: &Client, shared: &SharedMutex) {
         }
     };
 
-    let (attack_held, attack_clicked, use_held, use_clicked) =
-        crate::modules::auto_mine::pick_gate(attack_held, attack_clicked, use_held, use_clicked);
-    let (use_held, use_clicked) =
-        crate::modules::safe_anchor::use_gate(bot, use_held, use_clicked, hand_hit.as_ref());
-    let (use_held, use_clicked) =
-        crate::modules::auto_bow::use_gate(bot, shared, use_held, use_clicked);
-    let (attack_held, attack_clicked, use_held, use_clicked) = match freecam {
-        FreecamClick::Swallow | FreecamClick::Nothing => (false, false, false, false),
-        FreecamClick::Attached | FreecamClick::At(_) => {
-            (attack_held, attack_clicked, use_held, use_clicked)
-        }
-    };
     let forced_face = matches!(freecam, FreecamClick::At(HitResult::Block(_)));
 
     if let Some(include_data) = pick {
@@ -212,84 +200,30 @@ pub fn handle_interaction(bot: &Client, shared: &SharedMutex) {
     let attack_clicked = attack_clicked && !hands_busy;
     let publishes = crate::renderer::intent::publishes();
     let confirmed = SEEN_PUBLISHES.swap(publishes, Ordering::Relaxed) != publishes;
-    let (use_held, use_clicked) = if crate::modules::crystal_macro::tick(
-        bot,
-        shared,
-        crosshair.as_ref(),
-        use_held && confirmed,
-        hands_busy,
-    ) {
-        (false, false)
-    } else {
-        (use_held, use_clicked)
-    };
     #[cfg(feature = "mobile_ui")]
     let attack_entity = attack_clicked || (attack_held && attack_strength >= 1.0 && !hands_busy);
     #[cfg(not(feature = "mobile_ui"))]
     let attack_entity = attack_clicked;
-    crate::modules::esp::tick(bot, shared);
 
-    crate::modules::seed_cracker::tick(bot, shared);
 
-    crate::modules::basefinder::tick(bot, shared);
 
     crate::modules::new_chunks::tick(shared);
     crate::modules::coord_logger::tick();
     crate::modules::gamemode_notifier::tick(bot);
 
-    crate::modules::aim_assist::tick(bot, shared);
 
-    crate::modules::auto_sell::tick(bot, shared);
 
-    crate::modules::spam::tick(shared);
 
-    crate::modules::auto_totem::tick(bot, shared);
 
     let hand_attack_held = attack_held;
-    let attack_held = crate::modules::auto_mine::tick(bot, shared, hit.as_ref()) || attack_held;
-    let attack_held = crate::modules::pathfinder::attack(shared, hit.as_ref()) || attack_held;
-    let attack_held = crate::modules::ore_miner::tick(bot, shared, hit.as_ref()) || attack_held;
-    let attack_held = crate::modules::builder::tick(bot, shared, hit.as_ref()) || attack_held;
-    let attack_held = crate::modules::farmer::tick(bot, shared, hit.as_ref()) || attack_held;
 
-    crate::modules::auto_mace::tick(bot, shared);
 
-    crate::modules::crystal_aura::tick(bot, shared);
 
-    crate::modules::kill_aura::tick(bot, shared);
 
-    crate::modules::safe_anchor::tick(bot, shared);
 
-    crate::modules::scaffold::tick(bot, shared);
 
-    crate::modules::pathfinder::place_tick(bot, shared);
-    crate::modules::pathfinder::tick(bot, shared);
 
-    let attack_entity = attack_entity
-        || (crate::modules::triggerbot::enabled() && {
-            let mut kind = crosshair_kind(bot, crosshair.as_ref());
-            if kind == Some(azalea_registry::builtin::EntityKind::Player)
-                && crate::modules::friends::guarding()
-                && let Some(HitResult::Entity(hit)) = crosshair.as_ref()
-                && bot
-                    .entity_component::<azalea::player::GameProfileComponent>(hit.entity)
-                    .is_ok_and(|p| crate::modules::friends::is_friend(&p.0.name))
-            {
-                kind = None;
-            }
-            let (strength, weapon) = {
-                let s = shared.lock().unwrap();
-                let weapon = s
-                    .session
-                    .hotbar
-                    .get(s.session.hotbar_selected as usize)
-                    .is_some_and(|st| {
-                        !st.is_empty() && crate::modules::triggerbot::is_weapon(st.item)
-                    });
-                (s.session.attack_strength, weapon)
-            };
-            crate::modules::triggerbot::should_attack(kind, strength, weapon)
-        });
+    let attack_entity = attack_entity;
 
     if bot
         .component::<GameMode>()
@@ -522,15 +456,6 @@ fn freecam_click(bot: &Client) -> FreecamClick {
 
     if !freecam::active() {
         return FreecamClick::Attached;
-    }
-    if crate::modules::auto_mine::enabled()
-        || crate::modules::ore_miner::enabled()
-        || crate::modules::builder::enabled()
-        || crate::modules::farmer::enabled()
-        || crate::modules::pathfinder::mining()
-        || crate::modules::pathfinder::placing()
-    {
-        return FreecamClick::Swallow;
     }
     match freecam::input_mode() {
         InputMode::None => return FreecamClick::Swallow,
@@ -2184,8 +2109,6 @@ fn predict_place(
             seq: predicted.seq,
         },
     );
-    crate::modules::scaffold::note_hand_place(predicted.pos);
-    crate::modules::safe_anchor::note_hand_place(bot, predicted.pos);
     true
 }
 

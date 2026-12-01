@@ -203,65 +203,7 @@ fn builtin_children(b: &mut B, shape: Shape, table: &Table) -> (bool, Vec<usize>
             false,
             vec![b.arg(tr!("commands.arg.text"), greedy(), true, vec![])],
         ),
-        Shape::Goto => {
-            let z = b.arg("z", word(), true, vec![]);
-            let y = b.arg("y", word(), false, vec![z]);
-            let x = b.arg("x", word(), false, vec![y]);
-            let stop = b.lit("stop", true, vec![]);
-            let freecam = b.lit("freecam", true, vec![]);
-            (false, vec![stop, freecam, x])
-        }
-        Shape::Follow => (
-            true,
-            vec![b.arg(
-                tr!("commands.arg.player"),
-                BrigadierParser::GameProfile,
-                true,
-                vec![],
-            )],
-        ),
         Shape::Choice(words) => (true, b.lits(words.iter().copied(), true, &[])),
-        #[cfg(feature = "seed_cracker")]
-        Shape::Cracker => {
-            let sides = b.lits(["bedrock", "structures"], true, &[]);
-            let mut out = b.lits(["status", "clear", "restart", "help"], true, &[]);
-            out.push(b.lit("trust", false, sides));
-            (true, out)
-        }
-        Shape::Friend => {
-            let player = b.arg(
-                tr!("commands.arg.player"),
-                BrigadierParser::GameProfile,
-                true,
-                vec![],
-            );
-            let mut out = b.lits(["add", "remove"], false, &[player]);
-            out.extend(b.lits(["list"], true, &[]));
-            (true, out)
-        }
-        Shape::Mine => {
-            use crate::modules::seed_xray::table::Kind;
-            let mut names = vec!["log".to_string(), "wood".to_string()];
-            names.extend(
-                Kind::ALL
-                    .into_iter()
-                    .map(crate::modules::ore_miner::kind_name),
-            );
-            names.extend(
-                crate::modules::esp::blocks::ids()
-                    .iter()
-                    .map(|id| id.to_string()),
-            );
-            names.sort_unstable();
-            names.dedup();
-            names.retain(|n| n != "stop");
-            let whole = BrigadierParser::Integer(BrigadierNumber::new(Some(1), None));
-            let count = b.arg(tr!("commands.arg.count"), whole, true, vec![]);
-            let mut out = b.lits(names.iter().map(String::as_str), true, &[count]);
-            out.push(b.lit("stop", true, vec![]));
-            out.push(b.arg(tr!("commands.arg.name"), greedy(), true, vec![]));
-            (true, out)
-        }
         Shape::Category => {
             let mut out = Vec::new();
             for c in Category::ALL {

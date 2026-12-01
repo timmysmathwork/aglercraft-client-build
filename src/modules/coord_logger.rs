@@ -121,7 +121,7 @@ pub fn tick() {
     let now = NOW.fetch_add(1, Relaxed) + 1;
     let mut lines = LINES.lock().unwrap_or_else(PoisonError::into_inner);
     let before = lines.len();
-    let session = super::basefinder::session();
+    let session = crate::session::SESSION_EPOCH.load(std::sync::atomic::Ordering::Relaxed) as u32;
     if SESSION.swap(session, Relaxed) != session {
         lines.clear();
     }

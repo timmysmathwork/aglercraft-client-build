@@ -50,7 +50,7 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 static DIRTY: AtomicBool = AtomicBool::new(false);
 
 fn state(slot: &mut Option<State>) -> &mut State {
-    let session = super::basefinder::session();
+    let session = crate::session::SESSION_EPOCH.load(std::sync::atomic::Ordering::Relaxed) as u32;
     if slot.as_ref().is_none_or(|st| st.session != session) {
         *slot = Some(State {
             session,

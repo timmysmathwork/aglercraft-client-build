@@ -28,14 +28,8 @@ pub enum Shape {
     Word,
     Rest,
     Category,
-    Goto,
-    Follow,
-    Mine,
     Choice(&'static [&'static str]),
-    Friend,
     Nbt,
-    #[cfg(feature = "seed_cracker")]
-    Cracker,
 }
 
 impl Shape {
@@ -125,7 +119,7 @@ impl Call<'_> {
 
 const DEV_BUILTINS: usize = 0;
 
-pub static BUILTINS: [Builtin; 17 + cfg!(feature = "seed_cracker") as usize + DEV_BUILTINS] = [
+pub static BUILTINS: [Builtin; 11] = [
     Builtin {
         name: "help",
         aliases: &[],
@@ -190,25 +184,6 @@ pub static BUILTINS: [Builtin; 17 + cfg!(feature = "seed_cracker") as usize + DE
         run: prefix,
     },
     Builtin {
-        name: "seedcheck",
-        aliases: &[],
-        usage: Key::NONE,
-        tip: Key::of("commands.seedcheck.tip"),
-        tip_names: seed_xray_name,
-        shape: Shape::Word,
-        run: seedcheck,
-    },
-    #[cfg(feature = "seed_cracker")]
-    Builtin {
-        name: "cracker",
-        aliases: &[],
-        usage: Key::of("commands.cracker.usage"),
-        tip: Key::of("commands.cracker.tip"),
-        tip_names: seed_cracker_name,
-        shape: Shape::Cracker,
-        run: cracker,
-    },
-    Builtin {
         name: "say",
         aliases: &[],
         usage: Key::of("commands.say.usage"),
@@ -225,51 +200,6 @@ pub static BUILTINS: [Builtin; 17 + cfg!(feature = "seed_cracker") as usize + DE
         tip_names: no_names,
         shape: Shape::Category,
         run: modules,
-    },
-    Builtin {
-        name: "goto",
-        aliases: &[],
-        usage: Key::of("commands.goto.usage"),
-        tip: Key::of("commands.goto.tip"),
-        tip_names: no_names,
-        shape: Shape::Goto,
-        run: goto,
-    },
-    Builtin {
-        name: "mine",
-        aliases: &[],
-        usage: Key::of("commands.mine.usage"),
-        tip: Key::of("commands.mine.tip"),
-        tip_names: ore_miner_and_ores,
-        shape: Shape::Mine,
-        run: mine,
-    },
-    Builtin {
-        name: "stop",
-        aliases: &[],
-        usage: Key::NONE,
-        tip: Key::of("commands.stop.tip"),
-        tip_names: ore_miner_name,
-        shape: Shape::Choice(&[]),
-        run: stop,
-    },
-    Builtin {
-        name: "follow",
-        aliases: &[],
-        usage: Key::of("commands.follow.usage"),
-        tip: Key::of("commands.follow.tip"),
-        tip_names: no_names,
-        shape: Shape::Follow,
-        run: follow,
-    },
-    Builtin {
-        name: "friend",
-        aliases: &[],
-        usage: Key::of("commands.friend.usage"),
-        tip: Key::of("commands.friend.tip"),
-        tip_names: no_names,
-        shape: Shape::Friend,
-        run: friend,
     },
     Builtin {
         name: "nbt",
@@ -293,24 +223,6 @@ pub static BUILTINS: [Builtin; 17 + cfg!(feature = "seed_cracker") as usize + DE
 
 fn no_names() -> Vec<&'static str> {
     Vec::new()
-}
-
-fn seed_xray_name() -> Vec<&'static str> {
-    vec![registry::module(registry::Id::SeedXray).label()]
-}
-
-#[cfg(feature = "seed_cracker")]
-fn seed_cracker_name() -> Vec<&'static str> {
-    vec![registry::module(registry::Id::SeedCracker).label()]
-}
-
-fn ore_miner_name() -> Vec<&'static str> {
-    vec![registry::module(registry::Id::OreMiner).label()]
-}
-
-fn ore_miner_and_ores() -> Vec<&'static str> {
-    const ORES: Key = Key::of("modules.ore_miner.ORES.name");
-    vec![registry::module(registry::Id::OreMiner).label(), ORES.get()]
 }
 
 pub fn norm(s: &str) -> String {
@@ -714,49 +626,6 @@ fn prefix(c: &mut Call) {
     c.line(Line::default().fill(tr!("commands.prefix.now"), &[(new.as_str(), YELLOW)]));
 }
 
-fn seedcheck(c: &mut Call) {
-    if store().enabled(registry::Id::SeedXray) {
-        crate::modules::seed_xray::request_check();
-    } else {
-        c.err(trf!(
-            "commands.module_off",
-            registry::module(registry::Id::SeedXray).label()
-        ));
-    }
-}
-
-#[cfg(feature = "seed_cracker")]
-fn cracker(c: &mut Call) {
-    use crate::modules::seed_cracker::Request;
-    let word = c.arg(0).unwrap_or("status").to_string();
-    if word == "help" {
-        crate::modules::seed_cracker::open_help();
-        return;
-    }
-    let side = c.arg(1).map(str::to_string);
-    let request = match (word.as_str(), side.as_deref()) {
-        ("status", _) => Request::Status,
-        ("clear", _) => Request::Clear,
-        ("restart", _) => Request::Restart,
-        ("trust", Some("bedrock")) => Request::TrustBedrock,
-        ("trust", Some("structures")) => Request::TrustStructures,
-        ("export", Some("bedrock")) => Request::ExportBedrock,
-        _ => {
-            let typed = c.raw.trim().to_string();
-            c.err(trf!("commands.cracker.unknown", typed));
-            return;
-        }
-    };
-    if store().enabled(registry::Id::SeedCracker) {
-        crate::modules::seed_cracker::request(request);
-    } else {
-        c.err(trf!(
-            "commands.module_off",
-            registry::module(registry::Id::SeedCracker).label()
-        ));
-    }
-}
-
 fn say(c: &mut Call) {
     let text = c.raw.trim().to_string();
     if text.is_empty() {
@@ -764,75 +633,6 @@ fn say(c: &mut Call) {
         return;
     }
     c.send = Some(text);
-}
-
-fn goto(c: &mut Call) {
-    use crate::modules::pathfinder::{Coord, Request, request};
-    if c.arg(0) == Some("stop") && c.toks.len() == 1 {
-        request(Request::Stop);
-        return;
-    }
-    if c.arg(0) == Some("freecam") && c.toks.len() == 1 {
-        match crate::modules::freecam::eye() {
-            Some(eye) => request(Request::Goto(eye.map(|v| Coord::Abs(v.floor() as i32)))),
-            None => c.err(tr!("commands.goto.freecam_off")),
-        }
-        return;
-    }
-    if c.toks.len() != 3 {
-        let usage = trf!("commands.goto.usage_line", c.prefix);
-        c.err(usage);
-        return;
-    }
-    let mut at = [Coord::Rel(0); 3];
-    for (i, slot) in at.iter_mut().enumerate() {
-        let text = c.arg(i).unwrap_or_default().to_string();
-        match Coord::parse(&text) {
-            Some(v) => *slot = v,
-            None => {
-                c.err(trf!("commands.goto.not_coord", text));
-                return;
-            }
-        }
-    }
-    request(Request::Goto(at));
-}
-
-fn mine(c: &mut Call) {
-    use crate::modules::ore_miner::{self, kind_name};
-    use crate::modules::seed_xray::table::Kind;
-    let stop = c.arg(0).is_some_and(is_stop);
-    if c.toks.len() > 2 || (stop && c.toks.len() > 1) {
-        let usage = trf!("commands.mine.usage_line", c.prefix);
-        return c.err(usage);
-    }
-    let count = match c.arg(1) {
-        None => None,
-        Some(t) => match mine_count(t) {
-            Some(n) => Some(n),
-            None => return c.err(trf!("commands.mine.not_count", t)),
-        },
-    };
-    match c.arg(0) {
-        None => ore_miner::start(None, None),
-        Some(_) if stop => store().set_enabled(registry::Id::OreMiner, false),
-        Some(w) => match ore_miner::named(w) {
-            Some(want) => ore_miner::start(Some(want), count),
-            None => {
-                let names: Vec<String> = Kind::ALL.into_iter().map(kind_name).collect();
-                return c.err(trf!("commands.mine.not_block", w, names.join(", ")));
-            }
-        },
-    }
-    c.line(state_line(registry::module(registry::Id::OreMiner)));
-}
-
-fn stop(c: &mut Call) {
-    if !c.toks.is_empty() {
-        return c.err(trf!("commands.stop.usage_line", c.prefix));
-    }
-    store().set_enabled(registry::Id::OreMiner, false);
-    c.line(state_line(registry::module(registry::Id::OreMiner)));
 }
 
 pub(super) fn mine_count(t: &str) -> Option<u32> {
@@ -845,66 +645,6 @@ fn is_stop(w: &str) -> bool {
         .filter(|p| p.eq_ignore_ascii_case("minecraft:"))
         .map_or(w, |_| &w[10..]);
     bare.eq_ignore_ascii_case("stop")
-}
-
-fn follow(c: &mut Call) {
-    use crate::modules::pathfinder::{Request, request};
-    if c.toks.len() > 1 {
-        let usage = trf!("commands.follow.usage_line", c.prefix);
-        return c.err(usage);
-    }
-    request(Request::Follow(c.arg(0).map(str::to_string)));
-}
-
-fn friend(c: &mut Call) {
-    use crate::modules::friends;
-    let usage = trf!("commands.friend.usage_line", c.prefix);
-    match (
-        c.arg(0).map(str::to_ascii_lowercase).as_deref(),
-        c.arg(1),
-        c.toks.len(),
-    ) {
-        (None | Some("list"), None, _) => {
-            let names = friends::list();
-            if names.is_empty() {
-                let hint = trf!("commands.friend.add_hint", c.prefix);
-                return c.line(Line::default().t(tr!("commands.friend.none")).dim(hint));
-            }
-            let mut line = Line::default().t(trf!("commands.friend.list", names.len()));
-            for (i, n) in names.into_iter().enumerate() {
-                if i > 0 {
-                    line = line.dim(", ");
-                }
-                line = line.name(n);
-            }
-            c.line(line);
-        }
-        (Some("add"), Some(name), 2) => {
-            if !friends::valid_name(name) {
-                let msg = trf!("commands.friend.invalid", name);
-                return c.err(msg);
-            }
-            let name = name.to_string();
-            let pieces = [(name.as_str(), AQUA)];
-            if friends::add(&name) {
-                c.line(Line::default().fill(tr!("commands.friend.added"), &pieces));
-            } else {
-                c.line(Line::default().fill(tr!("commands.friend.already"), &pieces));
-            }
-        }
-        (Some("remove"), Some(name), 2) => match friends::remove(name) {
-            Some(gone) => {
-                c.line(
-                    Line::default().fill(tr!("commands.friend.removed"), &[(gone.as_str(), AQUA)]),
-                );
-            }
-            None => {
-                let msg = trf!("commands.friend.not_friend", name);
-                c.err(msg);
-            }
-        },
-        _ => c.err(usage),
-    }
 }
 
 fn modules(c: &mut Call) {

@@ -13,7 +13,6 @@ use crate::client::tracking::{
 use crate::client::{
     bossbar, chat_recv, chat_sign, cooldowns, packets, tablist, tick, viewwindow, worldsync,
 };
-use crate::play::{flight, no_fall};
 use crate::{blockentities, lighting};
 
 static USERNAME: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
@@ -59,17 +58,12 @@ async fn run_client(
         .add_plugins(chat_sign::ChatSigningPlugin)
         .add_plugins(crate::client::outbox::OutboxPlugin)
         .add_plugins(crate::client::tick_rate::TickRatePlugin)
-        .add_plugins(flight::FlightPlugin)
         .add_plugins(crate::play::elytra::ElytraPlugin)
         .add_plugins(crate::play::riptide::RiptidePlugin)
         .add_plugins(crate::play::geyser::GeyserPlugin)
         .add_plugins(crate::play::push::PushPlugin)
         .add_plugins(crate::play::piston_push::PistonPushPlugin)
-        .add_plugins(no_fall::NoFallPlugin)
-        .add_plugins(crate::play::vclip::VClipPlugin)
         .add_plugins(crate::play::riding::RidingPlugin)
-        .add_plugins(crate::play::speed::SpeedPlugin)
-        .add_plugins(crate::play::velocity::VelocityPlugin)
         .add_plugins(|app: &mut azalea::app::App| {
             app.add_systems(
                 azalea_core::tick::GameTick,
@@ -953,9 +947,6 @@ async fn handle_event(
 fn reset_session_side_tables(blocking: bool) {
     azalea::registry::unknown::reset();
     #[cfg(feature = "seed_cracker")]
-    crate::modules::seed_cracker::disconnected();
-    crate::modules::sound_esp::disconnected();
-    crate::modules::basefinder::disconnected();
     if blocking {
         reset_chunk_tracking();
     } else {

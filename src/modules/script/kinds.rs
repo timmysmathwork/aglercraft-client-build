@@ -72,7 +72,7 @@ pub(super) fn intern_options(options: Vec<String>) -> &'static [&'static str] {
 
 pub(super) fn bare_block(id: &str) -> Option<&str> {
     let bare = id.strip_prefix("minecraft:").unwrap_or(id);
-    super::super::esp::blocks::is_row(bare).then_some(bare)
+    super::super::blocks::is_row(bare).then_some(bare)
 }
 
 pub(super) fn block_ids(what: &str, t: &Table) -> mlua::Result<Vec<String>> {
@@ -115,7 +115,7 @@ pub(super) fn block_list(
         return l;
     }
     let list_key = super::api::intern(format!("mod:{mod_id}/{key}"));
-    let list = super::super::esp::blocks::mod_list(list_key, title, |label| {
+    let list = super::super::blocks::mod_list(list_key, title, |label| {
         defaults.binary_search_by(|d| d.as_str().cmp(label)).is_ok()
     });
     lists.push((shape, list));

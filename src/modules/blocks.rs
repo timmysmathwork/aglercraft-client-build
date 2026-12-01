@@ -228,7 +228,7 @@ pub(crate) fn mod_list(
     BitList::dynamic(
         key,
         title,
-        XRAY.width,
+        214.0,
         &GROUPS,
         PRESETS,
         (entries, Vec::new()),
@@ -243,73 +243,3 @@ pub(in crate::modules) fn ids() -> &'static [&'static str] {
 pub(crate) fn is_row(id: &str) -> bool {
     ids().binary_search(&id).is_ok()
 }
-
-fn build_xray() -> Built {
-    build_with(is_ore, color_of)
-}
-
-fn build_ores() -> Built {
-    build_with(is_ore, color_of)
-}
-
-fn build_storage() -> Built {
-    build_with(is_storage, color_of)
-}
-
-pub static XRAY: BitList = BitList::new(
-    "blocks",
-    Key::of("lists.blocks.title.blocks"),
-    214.0,
-    &GROUPS,
-    true,
-    PRESETS,
-    build_xray,
-);
-
-pub static ORES: BitList = BitList::new(
-    "ore_esp",
-    Key::of("lists.blocks.title.ores"),
-    214.0,
-    &GROUPS,
-    true,
-    PRESETS,
-    build_ores,
-);
-
-fn build_scaffold() -> Built {
-    build_with(|_| false, |_| 0)
-}
-
-pub static SCAFFOLD: BitList = BitList::new(
-    "scaffold_blocks",
-    Key::of("lists.blocks.title.filter"),
-    214.0,
-    &GROUPS,
-    false,
-    PRESETS,
-    build_scaffold,
-);
-
-fn build_block_esp() -> Built {
-    build_with(|_| false, color_of)
-}
-
-pub static BLOCK_ESP: BitList = BitList::new(
-    "block_esp",
-    Key::of("lists.blocks.title.blocks"),
-    214.0,
-    &GROUPS,
-    true,
-    PRESETS,
-    build_block_esp,
-);
-
-pub static STORAGE: BitList = BitList::new(
-    "storage_esp",
-    Key::of("lists.blocks.title.storage"),
-    214.0,
-    &GROUPS,
-    true,
-    PRESETS,
-    build_storage,
-);

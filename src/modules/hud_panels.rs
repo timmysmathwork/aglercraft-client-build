@@ -31,45 +31,6 @@ const PANELS: &[Panel] = &[
         label: Key::of("modmsg.hud_panel.armor"),
         draw: super::extra_hud::draw_armor,
     },
-    Panel {
-        module: Id::SeedCracker,
-        def: ModPanel {
-            key: "mod:builtin.seed_cracker/progress",
-            label: "",
-            w: super::seed_cracker::HUD_W,
-            h: super::seed_cracker::HUD_H,
-            anchor: Anchor::TopLeft,
-            offset: Vec2::new(2.0, 40.0),
-        },
-        label: Key::of("modmsg.hud_panel.seed_cracker"),
-        draw: super::seed_cracker::draw_hud,
-    },
-    Panel {
-        module: Id::AutoMine,
-        def: ModPanel {
-            key: "mod:builtin.auto_mine/progress",
-            label: "",
-            w: super::auto_mine::hud::HUD_W,
-            h: super::auto_mine::hud::HUD_H,
-            anchor: Anchor::TopLeft,
-            offset: Vec2::new(2.0, 100.0),
-        },
-        label: Key::of("modmsg.hud_panel.auto_mine"),
-        draw: super::auto_mine::hud::draw,
-    },
-    Panel {
-        module: Id::AutoFarm,
-        def: ModPanel {
-            key: "mod:builtin.farmer/progress",
-            label: "",
-            w: super::farmer::hud::HUD_W,
-            h: super::farmer::hud::HUD_H,
-            anchor: Anchor::TopLeft,
-            offset: Vec2::new(2.0, 130.0),
-        },
-        label: Key::of("modmsg.hud_panel.auto_farm"),
-        draw: super::farmer::hud::draw,
-    },
 ];
 #[cfg(not(feature = "click_gui"))]
 const PANELS: &[Panel] = &[];

@@ -40,7 +40,6 @@ pub(crate) fn handle_packet(
 ) {
     #[cfg(lua_mods)]
     crate::modules::script::packet(packet);
-    crate::modules::sound_esp::packet(packet);
     crate::modules::new_chunks::packet(world, packet);
     crate::modules::coord_logger::packet(shared, packet);
     #[cfg(lua_mods)]
@@ -1605,8 +1604,6 @@ fn level_lifecycle(world: &WorldHolder, shared: &SharedMutex, packet: &Clientbou
             #[cfg(feature = "audio")]
             crate::audio::publish_synced(&world.shared.read().registries);
             #[cfg(feature = "seed_cracker")]
-            crate::modules::seed_cracker::logged_in();
-            crate::modules::basefinder::logged_in();
             worldsync::set_dimension(world, &p.common);
             worldsync::reset_level(world, shared);
             worldsync::drop_maps(shared);

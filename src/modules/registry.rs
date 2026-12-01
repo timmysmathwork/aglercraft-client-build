@@ -1,24 +1,11 @@
 use std::ops::Range;
 
-use super::auto_bow::ShootMode;
-use super::auto_mace::{AimPoint, MaceSlot};
-use super::auto_mine::{FluidRule, InvFull, LowHealth, MineMode, ReachMode};
-use super::auto_totem::TotemMode;
 use super::better_tooltips::{DEFAULT_DISPLAY as BETTER_TOOLTIPS_DISPLAY, DisplayWhen};
-use super::builder::{BreakMode, BuildMode};
-use super::crystal_aura::CrystalSwitch;
-use super::esp::Shape;
 use super::extra_hud::{Durability, Shown};
-use super::farmer::Crop;
-use super::flight::AntiKick;
-use super::freecam::InputMode;
 use super::fullbright::FullbrightMode;
-use super::kill_aura::{AgeFilter, AttackItems, Priority, RotateMode, ShieldMode};
+use super::freecam::InputMode;
 use super::list::BitList;
 use super::nametags::{Health, Sizing};
-use super::ore_miner::OreSource;
-use super::scaffold::{BlockFilter, ScaffoldMode, Tower};
-use super::seed_cracker::CrackMode;
 use crate::gui::keybinds::Bound;
 use crate::lang::Key;
 use bevy::input::keyboard::KeyCode;
@@ -183,6 +170,8 @@ pub mod handle {
     }
 }
 
+/// Tier a module sits in. Only script mods carry a tier now; every built-in
+/// module is Legit, and nothing is gated behind a profile any more.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 #[repr(u8)]
 pub enum Mode {
@@ -204,7 +193,6 @@ impl Mode {
     pub fn label(self) -> &'static str {
         Self::KEYS[self as usize].get()
     }
-
     pub fn step(self, by: i8) -> Mode {
         let i = (self as i8 + by).clamp(0, Self::ALL.len() as i8 - 1);
         Self::ALL[i as usize]
@@ -213,33 +201,33 @@ impl Mode {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Category {
-    Combat,
-    Render,
-    World,
-    Movement,
-    Misc,
+    PvpHud,
+    Visual,
+    Utility,
+    Performance,
+    Interface,
 }
 
 impl Category {
     pub const ALL: [Category; 5] = [
-        Category::Combat,
-        Category::Render,
-        Category::World,
-        Category::Movement,
-        Category::Misc,
+        Category::PvpHud,
+        Category::Visual,
+        Category::Utility,
+        Category::Performance,
+        Category::Interface,
     ];
 
     pub fn name(self) -> &'static str {
-        ["Combat", "Render", "World", "Movement", "Misc"][self as usize]
+        ["PvP HUD", "Visual", "Utility", "Performance", "Interface"][self as usize]
     }
 
     pub fn label(self) -> &'static str {
         const KEYS: [Key; 5] = [
-            Key::of("modules.category.combat"),
-            Key::of("modules.category.render"),
-            Key::of("modules.category.world"),
-            Key::of("modules.category.movement"),
-            Key::of("modules.category.misc"),
+            Key::of("modules.category.pvphud"),
+            Key::of("modules.category.visual"),
+            Key::of("modules.category.utility"),
+            Key::of("modules.category.performance"),
+            Key::of("modules.category.interface"),
         ];
         KEYS[self as usize].get()
     }
@@ -555,25 +543,6 @@ const fn slot(id: Id, n: u16) -> u16 {
     BASE[id as usize] + n
 }
 
-const TOTEM_CHECKS: Show = Show::Any(&[
-    Show::is(auto_totem::MODE.0, &[TotemMode::Smart as u8]),
-    Show::On(offset_of(auto_totem::MAINHAND.0)),
-]);
-
-const SCAFFOLD_LEGIT: Show = Show::is(scaffold::MODE.0, &[ScaffoldMode::Legit as u8]);
-const SCAFFOLD_BRIDGE: Show = Show::is(
-    scaffold::MODE.0,
-    &[
-        ScaffoldMode::GodBridge as u8,
-        ScaffoldMode::TellyBridge as u8,
-    ],
-);
-const SCAFFOLD_TELLY: Show = Show::is(scaffold::MODE.0, &[ScaffoldMode::TellyBridge as u8]);
-const SCAFFOLD_FILTERED: Show = Show::is(
-    scaffold::BLOCKS.0,
-    &[BlockFilter::Blacklist as u8, BlockFilter::Whitelist as u8],
-);
-
 const EXTRA_HUD_WARN: Show = Show::On(offset_of(extra_hud::WARNING.0));
 const EXTRA_HUD_EMPTY: Show = Show::is(
     extra_hud::SHOWN.0,
@@ -586,49 +555,17 @@ const BETTER_TOOLTIPS_KEYBIND: Show = Show::is(
 );
 const BETTER_TOOLTIPS_MAPS: Show = Show::On(offset_of(better_tooltips::MAPS.0));
 
-const UI_UTILS_BYPASS: Show = Show::On(offset_of(ui_utils::BYPASS_PACK.0));
-
 const COORD_LOGGER_LINE: Show = Show::On(offset_of(coord_logger::LINE.0));
 
-const AUTO_MINE_AREA: Show = Show::is(auto_mine::MODE.0, &[MineMode::Area as u8]);
-const AUTO_MINE_CORRIDOR: Show = Show::is(auto_mine::MODE.0, &[MineMode::Corridor as u8]);
-const AUTO_MINE_DISCONNECT: Show =
-    Show::is(auto_mine::LOW_HEALTH.0, &[LowHealth::Disconnect as u8]);
+const NAMETAGS_ARMOR: Show = Show::Any(&[
+    Show::On(offset_of(nametags::ARMOR.0)),
+    Show::On(offset_of(nametags::HELD.0)),
+]);
+const NAMETAGS_ITEMS: Show = Show::On(offset_of(nametags::ITEMS.0));
 
-const ORE_MINER_DISCONNECT: Show =
-    Show::is(ore_miner::LOW_HEALTH.0, &[LowHealth::Disconnect as u8]);
+const TYPED_MAX: &[(u16, f32)] = &[];
 
-const AUTO_BUILD_FAST: Show = Show::is(builder::MODE.0, &[BuildMode::Fast as u8]);
-
-const AUTO_BUILD_FLUIDS: Show = Show::On(offset_of(builder::FLUIDS.0));
-
-const KILL_AURA_WEAPONS: Show = Show::is(kill_aura::HOLDING.0, &[AttackItems::Weapons as u8]);
-const KILL_AURA_TURN: Show = Show::is(
-    kill_aura::ROTATE.0,
-    &[RotateMode::Camera as u8, RotateMode::Silent as u8],
-);
-const KILL_AURA_SENT: Show = Show::is(
-    kill_aura::ROTATE.0,
-    &[RotateMode::Silent as u8, RotateMode::Snap as u8],
-);
-const KILL_AURA_PICKS: Show = Show::is(
-    kill_aura::ROTATE.0,
-    &[
-        RotateMode::Camera as u8,
-        RotateMode::Silent as u8,
-        RotateMode::Snap as u8,
-    ],
-);
-const KILL_AURA_SNAP: Show = Show::is(kill_aura::ROTATE.0, &[RotateMode::Snap as u8]);
-const KILL_AURA_MULTI: Show = Show::All(&[KILL_AURA_SNAP, Show::On(offset_of(kill_aura::MULTI.0))]);
-
-const TYPED_MAX: &[(u16, f32)] = &[
-    (auto_mine::HEALTH.0, i16::MAX as f32),
-    (ore_miner::HEALTH.0, i16::MAX as f32),
-    (sound_esp::DURATION.0, 86_400.0),
-];
-
-const LOG_SLIDERS: &[u16] = &[sound_esp::DURATION.0];
+const LOG_SLIDERS: &[u16] = &[];
 
 pub fn slider_log(slot: usize) -> bool {
     LOG_SLIDERS.iter().any(|&s| s as usize == slot)
@@ -641,580 +578,34 @@ pub fn typed_max(slot: usize, max: f32) -> f32 {
         .map_or(max, |(_, m)| *m)
 }
 
-const NAMETAGS_ARMOR: Show = Show::Any(&[
-    Show::On(offset_of(nametags::ARMOR.0)),
-    Show::On(offset_of(nametags::HELD.0)),
-]);
-const PLAYER_ESP_ENTITIES: Show = Show::On(offset_of(player_esp::ENTITIES.0));
-const NAMETAGS_ITEMS: Show = Show::On(offset_of(nametags::ITEMS.0));
-
 modules! {
-    TriggerBot / trigger_bot: Combat, Normal,
-        "Attacks whatever the crosshair is on, as fast as you could" {
-        TARGETS: "Targets",
-            "Which entity kinds count as a target, shared with AimAssist",
-            List { list: &super::entities::LIST };
-        DELAY: "Delay",
-            "Milliseconds between swings, rolled fresh inside this range every time",
-            Range { min: 0.0, max: 250.0, low: 45.0, high: 110.0, decimals: 0, log: false };
-        WAIT_FOR_COOLDOWN: "Wait for cooldown",
-            "Only swing once the attack indicator has fully recharged",
-            Toggle { on: true };
-        REQUIRE_WEAPON: "Require weapon",
-            "Only swing while holding a sword, axe, mace or trident",
+    ExtraHud / extra_hud: PvpHud, Legit,
+        "Adds HUD panels: your armor, its durability and a low durability warning" {
+        SHOWN: "Shown",
+            "Which armor slots get a box: all four, all four while any is worn, worn pieces, or pieces below the warning",
+            Enum<Shown> { default: Shown::NotEmpty };
+        VERTICAL: "Vertical", "Stack the slots in a column instead of a row",
             Toggle { on: false };
-    }
-
-    AimAssist / aim_assist: Combat, Normal,
-        "Helps your aim onto the target nearest your crosshair" {
-        TARGETS: "Targets",
-            "Which entity kinds may be aimed at, shared with TriggerBot",
-            List { list: &super::entities::LIST };
-        RANGE: "Range",
-            "How far away in blocks a target may be",
-            Slider { min: 1.0, max: 12.0, value: 5.0, decimals: 1 };
-        FOV: "FOV",
-            "Width in degrees of the cone ahead of you a target has to be inside",
-            Slider { min: 5.0, max: 180.0, value: 90.0, decimals: 0 };
-        STRENGTH: "Strength",
-            "Percent of your own mouse movement added on top of it toward the target, so 100 turns twice as fast",
-            Slider { min: 0.0, max: 300.0, value: 175.0, decimals: 0 };
-        FRICTION: "Friction",
-            "Percent of your own mouse movement swallowed when you drag off a target, full on it and none at the edge of the cone",
-            Slider { min: 0.0, max: 90.0, value: 55.0, decimals: 0 };
-        PULL: "Pull",
-            "Degrees per second it turns toward the target with your mouse still, 0 for off",
-            Slider { min: 0.0, max: 360.0, value: 120.0, decimals: 0 };
-        REACTION: "Reaction",
-            "Milliseconds a newly acquired target is left alone for, rolled inside this range",
-            Range { min: 0.0, max: 400.0, low: 40.0, high: 120.0, decimals: 0, log: false };
-        CLICK_ONLY: "Click only",
-            "Only help while the attack button is held",
+        REVERSED: "Reversed", "Boots first instead of the helmet",
             Toggle { on: false };
-        IGNORE_WALLS: "Ignore walls",
-            "Keep pulling toward a target that has stepped behind blocks",
-            Toggle { on: false };
+        BACKGROUND: "Background", "Draw the hotbar's slot frame behind the pieces",
+            Toggle { on: true };
+        EMPTY_ICONS: "Empty icons", "Draw the inventory's outline icon in an empty slot",
+            Toggle { on: true } if EXTRA_HUD_EMPTY;
+        DURABILITY: "Durability",
+            "The item's own bar only, or the bar with the uses left or the percentage left written beside it",
+            Enum<Durability> { default: Durability::Bar };
+        WARNING: "Warning", "Show a warning icon over a piece about to break",
+            Toggle { on: true };
+        MIN_LEFT: "Uses left", "Warn at or below this many uses left",
+            Slider { min: 0.0, max: 500.0, value: 20.0, decimals: 0 } if EXTRA_HUD_WARN;
+        MIN_PERCENT: "Percent left", "Warn at or below this percentage of durability left",
+            Slider { min: 0.0, max: 100.0, value: 10.0, decimals: 0 } if EXTRA_HUD_WARN;
+        BOB: "Bob", "How many pixels the warning icon jitters by, 0 for still",
+            Slider { min: 0.0, max: 8.0, value: 3.0, decimals: 0 } if EXTRA_HUD_WARN;
     }
 
-    AutoBow / auto_bow: Combat, Normal,
-        "Aims your bow or crossbow where the shot will land on the target, and can fire it for you" {
-        TARGETS: "Targets",
-            "Which entity kinds may be aimed at, shared with TriggerBot and AimAssist",
-            List { list: &super::entities::LIST };
-        RANGE: "Range",
-            "Blocks from your eye to the target's hitbox",
-            Slider { min: 5.0, max: 100.0, value: 40.0, decimals: 0 };
-        FOV: "FOV",
-            "Width in degrees of the cone around your view a target must be inside, 360 for anywhere",
-            Slider { min: 10.0, max: 360.0, value: 120.0, decimals: 0 };
-        LOCK_DELAY: "Lock delay",
-            "Milliseconds a new target is outlined before the aim turns to it or a shot goes out, rolled inside this range",
-            Range { min: 0.0, max: 1000.0, low: 100.0, high: 250.0, decimals: 0, log: false };
-        TURN: "Turn speed",
-            "Degrees per second the camera may turn, rolled fresh inside this range for every target",
-            Range { min: 60.0, max: 1200.0, low: 250.0, high: 400.0, decimals: 0, log: false };
-        CHARGE: "Charge",
-            "Bow draw in ticks the aim is worked out for and Auto shoot waits for. 20 is a full draw. A crossbow is ready once loaded",
-            Slider { min: 3.0, max: 20.0, value: 20.0, decimals: 0 };
-        SHOOT: "Auto shoot",
-            "Off leaves firing to you. Release fires for you while you hold right click, once the shot will land. Full draws or loads and fires on its own",
-            Enum<ShootMode> { default: ShootMode::Off };
-        THROUGH_WALLS: "Through walls",
-            "Aim at a target with blocks in between. Auto shoot still waits for a clear flight",
-            Toggle { on: false };
-        RENDER: "Highlight",
-            "Outline the target's hitbox",
-            Toggle { on: true };
-    }
-
-    AutoMace / auto_mace: Combat, Normal,
-        "Smashes the nearest target with your mace while you fall, swapping to it for the hit" {
-        TARGETS: "Targets",
-            "Which entity kinds may be hit, shared with TriggerBot and AimAssist",
-            List { list: &super::entities::LIST };
-        MIN_FALL: "Min fall",
-            "Blocks fallen before it swings. The server only smashes past 1.5",
-            Slider { min: 1.5, max: 20.0, value: 3.0, decimals: 1 };
-        RANGE: "Range",
-            "Blocks from your eye to the target's hitbox, where vanilla reach is 3",
-            Slider { min: 1.0, max: 6.0, value: 3.0, decimals: 1 };
-        FOV: "FOV",
-            "Width in degrees of the cone around your view a target must be inside, 360 for anywhere",
-            Slider { min: 30.0, max: 360.0, value: 360.0, decimals: 0 };
-        COOLDOWN: "Cooldown",
-            "Percent the held item's attack should have recharged. Over 90 lands a critical hit. Waited for while the fall allows, else it smashes anyway at the last tick in reach",
-            Slider { min: 0.0, max: 100.0, value: 95.0, decimals: 0 };
-        WAIT_CHARGE: "Wait for charge",
-            "Never swing short of Cooldown, even when the fall ends first. Off smashes anyway",
-            Toggle { on: false };
-        STOP_SPRINT: "Stop sprint",
-            "Let go of forward for the ticks before a planned critical hit so the sprint ends, as releasing W does. The server refuses a crit while sprinting",
-            Toggle { on: true };
-        SILENT: "Silent",
-            "Turn the look sent to the server, a tick before the hit, and leave the camera alone. Off turns the camera",
-            Toggle { on: true };
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every target",
-            Range { min: 90.0, max: 1800.0, low: 600.0, high: 1000.0, decimals: 0, log: false };
-        AIM: "Aim point",
-            "Where on the hitbox the aim goes. Nearest turns the least",
-            Enum<AimPoint> { default: AimPoint::Body };
-        MOVE_FIX: "Move fix",
-            "While the sent look is off your camera, re-pick the walk keys so you keep heading the same way",
-            Toggle { on: true };
-        SLOT: "Mace slot",
-            "Hotbar slot the mace is taken from. Auto keeps a held one, else takes the first",
-            Enum<MaceSlot> { default: MaceSlot::Auto };
-        SWAP_BACK: "Swap back",
-            "Go back to the item you were holding once the hit is sent",
-            Toggle { on: true };
-        WALLS: "Through walls",
-            "Hit a target with blocks in between, which no hand could aim at",
-            Toggle { on: false };
-    }
-
-    AutoTotem / auto_totem: Combat, Normal,
-        "Keeps a Totem of Undying in your offhand, always or when the next hit could kill" {
-        MODE: "Mode",
-            "Always refills the offhand whenever it has no totem. Smart waits until one of the checks below fires",
-            Enum<TotemMode> { default: TotemMode::Always };
-        HEALTH: "Health",
-            "Equip at or under this much health, absorption included. 2 is one heart",
-            Slider { min: 0.0, max: 36.0, value: 10.0, decimals: 0 } if TOTEM_CHECKS;
-        ELYTRA: "Elytra",
-            "Equip while gliding",
-            Toggle { on: true } if TOTEM_CHECKS;
-        FALL: "Fall",
-            "Equip when the landing below would deal at least your health in fall damage",
-            Toggle { on: true } if TOTEM_CHECKS;
-        EXPLOSION: "Explosion",
-            "Equip when crystals, lit TNT and swelling creepers in range could deal at least your health",
-            Toggle { on: true } if TOTEM_CHECKS;
-        MAINHAND: "Mainhand backup",
-            "With a slot screen open, the offhand already holding a totem and a check above firing, swap a second totem into the held hotbar slot. Once the screen is shut and the offhand has used its totem, F moves this one across",
-            Toggle { on: true };
-        ILLEGIT: "Illegit",
-            "Click the totem straight into the offhand under any screen or none, whatever the cursor holds, instead of only the moves a hand can make",
-            Toggle { on: false };
-        DELAY: "Delay",
-            "Milliseconds after a move before the next one, rolled fresh inside this range",
-            Range { min: 0.0, max: 500.0, low: 0.0, high: 100.0, decimals: 0, log: false };
-    }
-
-    CrystalAura / crystal_aura: Combat, Blatant,
-        "Places end crystals where they hurt a target most and breaks them" {
-        TARGETS: "Targets",
-            "Which entity kinds may be targeted, shared with TriggerBot and AimAssist",
-            List { list: &super::entities::LIST };
-        STRICT: "Strict",
-            "Only clicks a hand could make: every look the server may check is on the block or crystal, survival reach, nothing through walls, Silent's slot kept a tick. Off lifts all four",
-            Toggle { on: true };
-        TARGET_RANGE: "Target range",
-            "Blocks from you a target may stand",
-            Slider { min: 2.0, max: 16.0, value: 10.0, decimals: 0 };
-        MIN_DAMAGE: "Min damage",
-            "Least a crystal must deal the target, where 2 is one heart",
-            Slider { min: 0.0, max: 36.0, value: 6.0, decimals: 1 };
-        MAX_SELF: "Max self damage",
-            "Most a crystal may deal you",
-            Slider { min: 0.0, max: 36.0, value: 6.0, decimals: 1 };
-        ANTI_SUICIDE: "Anti suicide",
-            "Never place or break a crystal that would take all your health, absorption included",
-            Toggle { on: true };
-        PLACE: "Place",
-            "Place crystals on obsidian and bedrock",
-            Toggle { on: true };
-        PLACE_DELAY: "Place delay",
-            "Milliseconds between placements, rolled fresh inside this range",
-            Range { min: 0.0, max: 1000.0, low: 100.0, high: 150.0, decimals: 0, log: false } if Show::On(offset_of(crystal_aura::PLACE.0));
-        PLACE_RANGE: "Place range",
-            "Blocks from your eye to the clicked block. Strict holds it to 4.5, survival block reach",
-            Slider { min: 1.0, max: 6.0, value: 4.5, decimals: 1 } if Show::On(offset_of(crystal_aura::PLACE.0));
-        BREAK: "Break",
-            "Hit crystals that hurt a target enough",
-            Toggle { on: true };
-        BREAK_DELAY: "Break delay",
-            "Milliseconds between hits, rolled fresh inside this range",
-            Range { min: 0.0, max: 1000.0, low: 50.0, high: 100.0, decimals: 0, log: false } if Show::On(offset_of(crystal_aura::BREAK.0));
-        BREAK_RANGE: "Break range",
-            "Blocks from your eye to the crystal's hitbox. Strict holds it to 3, survival attack reach",
-            Slider { min: 1.0, max: 6.0, value: 3.0, decimals: 1 } if Show::On(offset_of(crystal_aura::BREAK.0));
-        FAST_BREAK: "Fast break",
-            "Hit a crystal you placed as soon as it appears, without waiting out Break delay. Off by default: no hand reacts in the tick a crystal spawns",
-            Toggle { on: false } if Show::On(offset_of(crystal_aura::BREAK.0));
-        ATTEMPTS: "Break attempts",
-            "Hits on one crystal before giving up on it",
-            Slider { min: 1.0, max: 5.0, value: 2.0, decimals: 0 } if Show::On(offset_of(crystal_aura::BREAK.0));
-        FACE_PLACE: "Face place",
-            "Drop Min damage to 1.5 against a target at or under Face health, or wearing a nearly broken piece",
-            Toggle { on: true };
-        FACE_HEALTH: "Face health",
-            "Target health, absorption included, at or under which Face place starts",
-            Slider { min: 1.0, max: 36.0, value: 8.0, decimals: 0 } if Show::On(offset_of(crystal_aura::FACE_PLACE.0));
-        FACE_DURABILITY: "Face durability",
-            "Percent durability left on any worn piece at or under which Face place starts",
-            Slider { min: 0.0, max: 100.0, value: 2.0, decimals: 0 } if Show::On(offset_of(crystal_aura::FACE_PLACE.0));
-        SWITCH: "Switch",
-            "Normal moves to the crystals and stays. Silent goes back afterwards. Off only places while crystals are held",
-            Enum<CrystalSwitch> { default: CrystalSwitch::Silent };
-        ANTI_WEAKNESS: "Anti weakness",
-            "Under Weakness, take a weapon from the hotbar for the hit, since a bare hand deals nothing",
-            Toggle { on: true };
-        TURN: "Turn speed",
-            "Degrees per second the sent look may travel, rolled fresh inside this range for every new spot",
-            Range { min: 90.0, max: 1800.0, low: 600.0, high: 1000.0, decimals: 0, log: false };
-        MOVE_FIX: "Move fix",
-            "While the sent look is off your camera, re-pick the walk keys so you keep heading the same way",
-            Toggle { on: true };
-        PAUSE_EAT: "Pause while using",
-            "Do nothing while you eat, drink or hold any use",
-            Toggle { on: true };
-        RENDER: "Render",
-            "Outline the block the next crystal goes on",
-            Toggle { on: true };
-    }
-
-    KillAura / kill_aura: Combat, Blatant,
-        "Attacks chosen entities around you" {
-        TARGETS: "Targets",
-            "Which entity kinds may be attacked, shared with TriggerBot and AimAssist",
-            List { list: &super::entities::LIST };
-        HOLDING: "Attack when holding",
-            "Weapons only attacks with an item picked in Weapons. All attacks with anything",
-            Enum<AttackItems> { default: AttackItems::Weapons };
-        WEAPONS: "Weapons",
-            "Which item types count as a weapon; any material of a picked type counts",
-            List { list: &super::kill_aura::WEAPONS } if KILL_AURA_WEAPONS;
-        ROTATE: "Rotate",
-            "Camera turns your view onto the target. Silent turns only the look sent to the server and leaves the camera alone. Snap sends a look straight at the target for the one tick a hit is judged by, then yours again. On look turns nothing and only hits what your crosshair is on",
-            Enum<RotateMode> { default: RotateMode::Snap };
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every target",
-            Range { min: 90.0, max: 1800.0, low: 600.0, high: 1000.0, decimals: 0, log: false } if KILL_AURA_TURN;
-        MOVE_FIX: "Move fix",
-            "While the sent look is off your camera, re-pick the walk keys so you keep heading the same way",
-            Toggle { on: true } if KILL_AURA_SENT;
-        AUTO_SWITCH: "Auto switch",
-            "Swap to an accepted weapon in the hotbar to attack",
-            Toggle { on: false };
-        SWAP_BACK: "Swap back",
-            "Go back to the slot you were holding when attacking stops",
-            Toggle { on: false } if Show::On(offset_of(kill_aura::AUTO_SWITCH.0));
-        SHIELD: "Shield mode",
-            "A target blocking with a shield: Ignore leaves them alone, Break swaps to an axe to disable the shield (needs Auto switch), None attacks as normal",
-            Enum<ShieldMode> { default: ShieldMode::None };
-        ONLY_CLICK: "Only on click",
-            "Only attack while the attack button is held",
-            Toggle { on: false };
-        PRIORITY: "Priority",
-            "Which target in range is picked first",
-            Enum<Priority> { default: Priority::ClosestAngle } if KILL_AURA_PICKS;
-        MULTI: "Multi hit",
-            "Also hit more targets in the same tick, without turning to them. The server resets the charge on every swing, so only the first hit is full: the rest deal about a fifth of the damage and never crit, and an anticheat sees hits no look aimed at",
-            Toggle { on: false } if KILL_AURA_SNAP;
-        MAX_TARGETS: "Max targets",
-            "Targets hit in one tick, the first included",
-            Slider { min: 2.0, max: 5.0, value: 2.0, decimals: 0 } if KILL_AURA_MULTI;
-        RANGE: "Range",
-            "Blocks from your eye to the target's hitbox, where vanilla reach is 3",
-            Slider { min: 1.0, max: 6.0, value: 3.0, decimals: 1 };
-        WALLS_RANGE: "Walls range",
-            "Range for a target you cannot see, 0 for never through walls",
-            Slider { min: 0.0, max: 6.0, value: 3.0, decimals: 1 } if KILL_AURA_PICKS;
-        PASSIVE_AGE: "Passive age",
-            "Which ages of animals and villagers to attack",
-            Enum<AgeFilter> { default: AgeFilter::Adult };
-        HOSTILE_AGE: "Hostile age",
-            "Which ages of zombies, piglins, hoglins and zoglins to attack",
-            Enum<AgeFilter> { default: AgeFilter::Both };
-        IGNORE_NAMED: "Ignore named",
-            "Leave mobs with a custom name alone",
-            Toggle { on: false };
-        IGNORE_PASSIVE: "Ignore passive",
-            "Leave endermen, piglins, zombified piglins and wolves alone until they turn hostile",
-            Toggle { on: true };
-        IGNORE_TAMED: "Ignore tamed",
-            "Leave mobs you tamed alone",
-            Toggle { on: false };
-        PAUSE_LAG: "Pause on lag",
-            "Stop while the server has not ticked for a second",
-            Toggle { on: true };
-        PAUSE_USE: "Pause on use",
-            "Stop while you eat, drink, block or mine",
-            Toggle { on: false };
-        PAUSE_CA: "Pause on CrystalAura",
-            "Stop while CrystalAura is placing or breaking",
-            Toggle { on: true };
-        TPS_SYNC: "TPS sync",
-            "Stretch the delay by the server's measured tick rate",
-            Toggle { on: true };
-        CUSTOM_DELAY: "Custom delay",
-            "Swing on Hit delay instead of waiting for the attack charge",
-            Toggle { on: false };
-        HIT_DELAY: "Hit delay",
-            "Ticks between swings",
-            Slider { min: 0.0, max: 60.0, value: 11.0, decimals: 0 } if Show::On(offset_of(kill_aura::CUSTOM_DELAY.0));
-        SWITCH_DELAY: "Switch delay",
-            "Ticks to wait after a hotbar change before attacking",
-            Slider { min: 0.0, max: 10.0, value: 0.0, decimals: 0 };
-        RENDER: "Render",
-            "Outline the target",
-            Toggle { on: true };
-    }
-
-    SafeAnchor / safe_anchor: Combat, Normal,
-        "After you place a respawn anchor, charges it with one glowstone and puts a glowstone block between you and it" {
-        SHIELD: "Shield",
-            "After the charge, place a glowstone block in the cell between you and the anchor to take the blast. Skipped when you stand in that cell",
-            Toggle { on: true };
-        SILENT: "Silent",
-            "Turn only the look sent to the server and leave the camera alone. Off turns the camera, so you see each click being aimed",
-            Toggle { on: false };
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every anchor",
-            Range { min: 90.0, max: 1800.0, low: 500.0, high: 800.0, decimals: 0, log: false };
-        MOVE_FIX: "Move fix",
-            "While the sent look is off your camera, re-pick the walk keys so you keep heading the same way",
-            Toggle { on: true } if Show::On(offset_of(safe_anchor::SILENT.0));
-        SWAP_BACK: "Swap back",
-            "Go back to the item you were holding once the glowstone is used",
-            Toggle { on: true };
-        HOLD: "Hold to detonate",
-            "Let a held right click set off a charged anchor, so you can hold the button instead of clicking. Off keeps every held click off anchors; only a fresh press detonates",
-            Toggle { on: true };
-    }
-
-    CrystalMacro / crystal_macro: Combat, Blatant,
-        "Hold right click with end crystals to place them on the obsidian or bedrock you look at and break the crystal you look at" {
-        PLACE_DELAY: "Place delay",
-            "Milliseconds between placements, rolled fresh inside this range. A tick is 50",
-            Range { min: 0.0, max: 500.0, low: 0.0, high: 50.0, decimals: 0, log: false };
-        REQUIRE_LOOK: "Require look",
-            "Only hit a crystal your crosshair is on. Off also hits the crystal on the block you look at by turning the look sent to the server onto it, which your camera does not show. Warning: anticheats that compare your rotations with your camera movement or check for fast turns before hits can flag it",
-            Toggle { on: true };
-        BREAK_DELAY: "Break delay",
-            "Milliseconds between hits, rolled fresh inside this range. A tick is 50",
-            Range { min: 0.0, max: 500.0, low: 0.0, high: 50.0, decimals: 0, log: false } if Show::On(offset_of(crystal_macro::REQUIRE_LOOK.0));
-        SILENT_DELAY: "Silent delay",
-            "Ticks from a crystal appearing to the hit. The hit also waits until the turned look is on the crystal. Lower is faster and easier for an anticheat to flag",
-            Slider { min: 0.0, max: 10.0, value: 2.0, decimals: 0 } if Show::Off(offset_of(crystal_macro::REQUIRE_LOOK.0));
-        TURN: "Turn speed",
-            "Degrees per second the sent look may travel, rolled fresh for every crystal. The turn eases out like a hand, so even a high speed is not a snap",
-            Range { min: 90.0, max: 1800.0, low: 900.0, high: 1400.0, decimals: 0, log: false } if Show::Off(offset_of(crystal_macro::REQUIRE_LOOK.0));
-    }
-
-    Xray / xray: Render, Legit,
-        "Draws chosen blocks through terrain, each in its own colour" {
-        BLOCKS: "Blocks",
-            "Which blocks are drawn through terrain, and in what colour",
-            List { list: &super::esp::blocks::XRAY };
-        LAVA: "Show lava",
-            "Draw lava in red, whether or not it is switched on in Blocks",
-            Toggle { on: true };
-        LAVRENDER: "Lavrender",
-            "Fade lava out with distance, so lava near you is strong and a far lava sea barely shows. Off draws all lava at the same opacity",
-            Toggle { on: true };
-        EXPOSED: "Exposed only",
-            "Draw only blocks with at least one side open to air, a fluid or a block that is not a full cube",
-            Toggle { on: false };
-        RANGE: "Range",
-            "How far from you in blocks the sweep looks",
-            Slider { min: 16.0, max: 256.0, value: 96.0, decimals: 0 };
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 25.0, decimals: 0 };
-    }
-
-    BlockEsp / block_esp: Render, Legit,
-        "Draws the blocks you pick through terrain; none ship switched on" {
-        BLOCKS: "Blocks",
-            "Which blocks are drawn through terrain, and in what colour",
-            List { list: &super::esp::blocks::BLOCK_ESP };
-        RANGE: "Range",
-            "How far from you in blocks the sweep looks",
-            Slider { min: 16.0, max: 512.0, value: 512.0, decimals: 0 };
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 25.0, decimals: 0 };
-    }
-
-    OreEsp / ore_esp: Render, Legit,
-        "Draws every ore through terrain, each in its own colour" {
-        BLOCKS: "Blocks",
-            "Which ores are drawn through terrain, and in what colour",
-            List { list: &super::esp::blocks::ORES };
-        EXPOSED: "Exposed only",
-            "Draw only blocks with at least one side open to air, a fluid or a block that is not a full cube",
-            Toggle { on: false };
-        RANGE: "Range",
-            "How far from you in blocks the sweep looks",
-            Slider { min: 16.0, max: 256.0, value: 64.0, decimals: 0 };
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 25.0, decimals: 0 };
-    }
-
-    SeedXray / seed_xray: Render, Legit,
-        "Works out where the ores are from the world seed, hidden ones included" {
-        SEED: "Seed",
-            "The world's seed, a number or the text it was made from",
-            Text { max_len: 32, default: "", expand: false, hint: "Type a seed" };
-        BLOCKS: "Ores",
-            "Which ores are drawn, and in what colour",
-            List { list: &super::seed_xray::ORES };
-        RANGE: "Range",
-            "How far from you in blocks ores are worked out and drawn",
-            Slider { min: 16.0, max: 256.0, value: 64.0, decimals: 0 };
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 25.0, decimals: 0 };
-    }
-
-    SoundEsp / sound_esp: Render, Legit,
-        "Searches for sounds that do not occur naturally, to find a base" {
-        SOUNDS: "Sounds",
-            "Which sounds mark their block, and in what colour",
-            List { list: &super::sound_esp::SOUNDS };
-        DURATION: "Duration",
-            "Seconds a block stays marked after its sound; type a number for longer than the bar",
-            Slider { min: 1.0, max: 600.0, value: 60.0, decimals: 0 };
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 25.0, decimals: 0 };
-    }
-
-    Basefinder / basefinder: World, Legit,
-        "Outlines chunks with signs of players: grown amethyst, grown or cut plants and placed blocks" {
-        AMETHYST: "Amethyst",
-            "Score geodes whose bud stages are too skewed to be fresh from generation",
-            Toggle { on: true };
-        KELP: "Grown kelp",
-            "Score kelp that has grown past the ages generation gives it",
-            Toggle { on: true };
-        BROKEN: "Cut plants",
-            "Score kelp and nether vines whose tip was broken off",
-            Toggle { on: true };
-        CANE: "Grown sugar cane",
-            "Score sugar cane that has aged since generation; a farm has many, one or two can be a passing player",
-            Toggle { on: true };
-        PLACED: "Placed blocks",
-            "Score blocks no structure generates, like shulker boxes, beacons and lit furnaces",
-            Toggle { on: true };
-        MIN_BUDS: "Min buds",
-            "Amethyst buds a geode needs before its stages are tested",
-            Slider { min: 8.0, max: 200.0, value: 20.0, decimals: 0 };
-        MIN_SCORE: "Min score",
-            "Score out of 100 a chunk needs to be outlined",
-            Slider { min: 1.0, max: 100.0, value: 20.0, decimals: 0 };
-        RANGE: "Range",
-            "How far from you in chunks outlines are drawn",
-            Slider { min: 4.0, max: 128.0, value: 32.0, decimals: 0 };
-        EVIDENCE: "Show evidence",
-            "Also box each block that counted, coloured by signal",
-            Toggle { on: true };
-    }
-
-    NewChunks / new_chunks: World, Legit,
-        "Marks chunks generated as you load them, from liquid that starts flowing next to a source. Only chunks loaded while this is on" {
-        SHOW_OLD: "Show old",
-            "Also mark chunks that already held flowing liquid when they arrived",
-            Toggle { on: true };
-        HEIGHT: "Height",
-            "Y level the marks are drawn at",
-            Slider { min: -64.0, max: 320.0, value: 0.0, decimals: 0 };
-        RANGE: "Range",
-            "How far from you in chunks marks are drawn",
-            Slider { min: 4.0, max: 128.0, value: 32.0, decimals: 0 };
-    }
-
-    SeedCracker / seed_cracker: World, Legit,
-        "Works out the world seed from structures, End pillars and decorations" {
-        FINDERS: "Finders",
-            "Which structures and decorations are looked for",
-            List { list: &super::seed_cracker::FINDERS };
-        BEDROCK: "Bedrock",
-            "Also read the bedrock at the bottom and top of the Nether and the bottom of the Overworld",
-            Toggle { on: true };
-        MODE: "Mode",
-            "Fast also lifts from finds that are not key and filters candidates sooner",
-            Enum<CrackMode> { default: CrackMode::Normal };
-        SHOW_BOXES: "Show boxes",
-            "Draw what each finder matched, in its colour",
-            Toggle { on: true };
-        SEND: "Send to Seed Xray",
-            "Put a found seed into Seed Xray's Seed setting",
-            Toggle { on: true };
-        HELP: "Help",
-            "What to look for, and which finds are key",
-            Button { text: "Open Help", key: "help" };
-        HUD: "HUD",
-            "Show progress in a HUD panel instead of chat; the found seed still goes to chat to copy",
-            Toggle { on: true };
-        SHARE: "Share",
-            "Copy this world's finds as text, for a friend to import and search with",
-            Button { text: "Copy", key: "share" };
-        FRIEND: "Friend's share",
-            "Paste a friend's copied finds here, then press Import",
-            Text { max_len: 65536, default: "", expand: true, hint: "Paste a share" };
-        IMPORT: "Import",
-            "Same hashed seed as yours: adds their finds. Another: switches to their world, yours stays cached",
-            Button { text: "Import", key: "import" };
-    }
-
-    StorageEsp / storage_esp: Render, Legit,
-        "Draws chests, shulkers and furnaces through terrain" {
-        BLOCKS: "Blocks",
-            "Which containers are drawn through terrain, and in what colour",
-            List { list: &super::esp::blocks::STORAGE };
-        RANGE: "Range",
-            "How far from you in blocks the sweep looks",
-            Slider { min: 16.0, max: 384.0, value: 384.0, decimals: 0 };
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 50.0, decimals: 0 };
-    }
-
-    PlayerEsp / player_esp: Render, Legit,
-        "Draws every player's hitbox through terrain, friends in the accent colour, and other entities if picked" {
-        SHAPE: "Shape",
-            "Lines draws the outline of a shape, Sides fills its faces, Both does each",
-            Enum<Shape> { default: Shape::Both };
-        FILL: "Fill",
-            "How solid the filled faces are, 0 to 255",
-            Slider { min: 0.0, max: 255.0, value: 50.0, decimals: 0 };
-        TRACERS: "Tracers",
-            "Draw a line from the crosshair to each player",
-            Toggle { on: false };
-        FRIEND_COLOR: "Friend color",
-            "Draw friends in the click GUI's accent colour instead of white",
-            Toggle { on: true };
-        ENTITIES: "Entities",
-            "Also draw mobs and other entities, the ones picked in the list below",
-            Toggle { on: false };
-        ENTITY_LIST: "Entity list",
-            "Which entities are drawn, and in what colour",
-            List { list: &super::entities::ESP } if PLAYER_ESP_ENTITIES;
-    }
-
-    Nametags / nametags: Render, Legit,
+    Nametags / nametags: Visual, Legit,
         "Enlarges player names and shows health, gamemode, distance, armor and held items" {
         SCALE: "Scale", "",
             Slider { min: 0.5, max: 4.0, value: 1.6, decimals: 1 };
@@ -1251,7 +642,7 @@ modules! {
             Toggle { on: false } if NAMETAGS_ITEMS;
     }
 
-    Zoom / zoom: Render, Legit,
+    Zoom / zoom: Visual, Legit,
         "Eases the camera's field of view in on toggle, and back out again" {
         FOV: "Fov",
             "Degrees the camera eases to while zoomed in",
@@ -1264,40 +655,14 @@ modules! {
             Toggle { on: true };
     }
 
-    ExtraHud / extra_hud: Render, Legit,
-        "Adds HUD panels: your armor, its durability and a low durability warning" {
-        SHOWN: "Shown",
-            "Which armor slots get a box: all four, all four while any is worn, worn pieces, or pieces below the warning",
-            Enum<Shown> { default: Shown::NotEmpty };
-        VERTICAL: "Vertical", "Stack the slots in a column instead of a row",
-            Toggle { on: false };
-        REVERSED: "Reversed", "Boots first instead of the helmet",
-            Toggle { on: false };
-        BACKGROUND: "Background", "Draw the hotbar's slot frame behind the pieces",
-            Toggle { on: true };
-        EMPTY_ICONS: "Empty icons", "Draw the inventory's outline icon in an empty slot",
-            Toggle { on: true } if EXTRA_HUD_EMPTY;
-        DURABILITY: "Durability",
-            "The item's own bar only, or the bar with the uses left or the percentage left written beside it",
-            Enum<Durability> { default: Durability::Bar };
-        WARNING: "Warning", "Show a warning icon over a piece about to break",
-            Toggle { on: true };
-        MIN_LEFT: "Uses left", "Warn at or below this many uses left",
-            Slider { min: 0.0, max: 500.0, value: 20.0, decimals: 0 } if EXTRA_HUD_WARN;
-        MIN_PERCENT: "Percent left", "Warn at or below this percentage of durability left",
-            Slider { min: 0.0, max: 100.0, value: 10.0, decimals: 0 } if EXTRA_HUD_WARN;
-        BOB: "Bob", "How many pixels the warning icon jitters by, 0 for still",
-            Slider { min: 0.0, max: 8.0, value: 3.0, decimals: 0 } if EXTRA_HUD_WARN;
-    }
-
-    Fullbright / fullbright: Render, Legit,
+    Fullbright / fullbright: Visual, Legit,
         "Draws the world at full light, either baked into the meshes or as a night vision floor on the lightmap" {
         MODE: "Mode",
             "Lighting bakes full light into every chunk mesh and remeshes the world on a switch. Night Vision raises the lightmap floor instead, with no remesh",
             Enum<FullbrightMode> { default: FullbrightMode::NightVision };
     }
 
-    NoRender / no_render: Render, Legit,
+    NoRender / no_render: Visual, Legit,
         "Hides overlays, HUD elements and world effects you pick" {
         HURT_CAM: "Hurt camera", "No camera tilt when you take damage or die",
             Toggle { on: false };
@@ -1337,7 +702,7 @@ modules! {
             Toggle { on: false };
     }
 
-    Freecam / freecam: World, Legit,
+    Freecam / freecam: Visual, Legit,
         "Detaches the camera and leaves your body where it stands" {
         SPEED: "Speed",
             "Blocks per second the detached camera flies at",
@@ -1349,324 +714,23 @@ modules! {
             Enum<InputMode> { default: InputMode::None };
     }
 
-    AutoMine / auto_mine: World, Normal,
-        "Digs a corridor straight ahead, or clears a box you mark out" {
-        MODE: "Mode",
-            "Corridor digs straight ahead. Area clears the box you mark with Define area, top down",
-            Enum<MineMode> { default: MineMode::Corridor };
-        DEFINE: "Define area",
-            "Closes this screen; left click a block for the first corner, right click for the second",
-            Button { text: "Define area", key: "define" } if AUTO_MINE_AREA;
-        REACH: "Reach",
-            "Adjacent mines only the blocks touching you. All mines everything in reach. 3x2 clears a 3 wide, 2 tall slice around you",
-            Enum<ReachMode> { default: ReachMode::Wide } if AUTO_MINE_AREA;
-        LENGTH: "Length",
-            "Columns to dig before switching off, or 0 to keep going",
-            Slider { min: 0.0, max: 256.0, value: 0.0, decimals: 0 } if AUTO_MINE_CORRIDOR;
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every block",
-            Range { min: 45.0, max: 900.0, low: 180.0, high: 400.0, decimals: 0, log: false };
-        DELAY: "Delay",
-            "Milliseconds between one block breaking and the next being dug, rolled fresh inside this range",
-            Range { min: 0.0, max: 600.0, low: 90.0, high: 260.0, decimals: 0, log: false };
-        FLUIDS: "Fluids",
-            "A block with lava or water behind it: Skip leaves it standing, Stop switches off. A corridor always stops",
-            Enum<FluidRule> { default: FluidRule::Skip };
-        INV_FULL: "Inventory full",
-            "Stop switches off with a chat line once nothing more fits; Ignore keeps mining and leaves the drops",
-            Enum<InvFull> { default: InvFull::Stop } if AUTO_MINE_AREA;
-        LOW_HEALTH: "On low health",
-            "Disconnect leaves the server once health drops below the Health setting",
-            Enum<LowHealth> { default: LowHealth::Ignore };
-        HEALTH: "Health",
-            "Disconnect below this many half hearts. The bar stops at 20; type a larger number for more",
-            Slider { min: 1.0, max: 20.0, value: 6.0, decimals: 0 } if AUTO_MINE_DISCONNECT;
-        PROGRESS: "Progress HUD",
-            "Show a bar of how much of the area is cleared",
-            Toggle { on: false } if AUTO_MINE_AREA;
-        IN_GUI: "Allow in GUI",
-            "Keep digging while a screen is open, which no hand could do",
-            Toggle { on: false };
-    }
-
-    OreMiner / ore_miner: World, Normal,
-        "Walks to the nearest ore Xray, OreESP or Seed Xray shows and mines it" {
-        ORES: "Ores",
-            "Which ore families are mined; .mine <ore> narrows one run to one of them",
-            List { list: &super::ore_miner::ORES };
-        SOURCE: "Source",
-            "Where the ores come from. Xray takes what Xray or OreESP draws, one of which must be on. Seed Xray takes its predictions and needs a seed. Auto uses Seed Xray while it is on with a seed, otherwise Xray",
-            Enum<OreSource> { default: OreSource::Auto };
-        RANGE: "Range",
-            "How far from you in blocks ores are looked for",
-            Slider { min: 16.0, max: 256.0, value: 64.0, decimals: 0 };
-        MIN_Y: "Min Y",
-            "The lowest y an ore is mined at",
-            Slider { min: -64.0, max: 320.0, value: -64.0, decimals: 0 };
-        MAX_Y: "Max Y",
-            "The highest y an ore is mined at",
-            Slider { min: -64.0, max: 320.0, value: 320.0, decimals: 0 };
-        DIG: "Dig to ores",
-            "Dig through blocks where that is quicker than walking around. Off walks only",
-            Toggle { on: true };
-        VEIN: "Follow veins",
-            "After an ore breaks, mine the ores of the same kind touching it before looking further",
-            Toggle { on: true };
-        AMOUNT: "Amount",
-            "Ore blocks to mine before switching off, or 0 to keep going",
-            Slider { min: 0.0, max: 512.0, value: 0.0, decimals: 0 };
-        HOME: "Return home",
-            "After the amount is mined, walk back to the home block before switching off",
-            Toggle { on: false };
-        SET_HOME: "Set home here",
-            "Stores the block you stand in as home; kept until you leave the server",
-            Button { text: "Set home here", key: "set_home" } if Show::On(offset_of(ore_miner::HOME.0));
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every block",
-            Range { min: 45.0, max: 900.0, low: 180.0, high: 400.0, decimals: 0, log: false };
-        DELAY: "Delay",
-            "Milliseconds between one block breaking and the next being dug, rolled fresh inside this range",
-            Range { min: 0.0, max: 600.0, low: 90.0, high: 260.0, decimals: 0, log: false };
-        FLUIDS: "Fluids",
-            "An ore with lava or water behind it: Skip leaves it standing, Stop switches off",
-            Enum<FluidRule> { default: FluidRule::Skip };
-        INV_FULL: "Inventory full",
-            "Stop switches off with a chat line once nothing more fits; Ignore keeps mining and leaves the drops",
-            Enum<InvFull> { default: InvFull::Stop };
-        LOW_HEALTH: "On low health",
-            "Disconnect leaves the server once health drops below the Health setting",
-            Enum<LowHealth> { default: LowHealth::Ignore };
-        HEALTH: "Health",
-            "Disconnect below this many half hearts. The bar stops at 20; type a larger number for more",
-            Slider { min: 1.0, max: 20.0, value: 6.0, decimals: 0 } if ORE_MINER_DISCONNECT;
-        IN_GUI: "Allow in GUI",
-            "Keep digging while a screen is open, which no hand could do",
-            Toggle { on: false };
-    }
-
-    AutoBuild / builder: World, Normal,
-        "Builds the placed schematic block by block" {
-        MODE: "Mode",
-            "Legit turns the camera to every click. Fast sends Blocks per tick clicks with a look the camera does not show",
-            Enum<BuildMode> { default: BuildMode::Legit };
-        BREAK: "Break",
-            "All mismatches also clears blocks where the schematic has air. Only where a block goes leaves those standing",
-            Enum<BreakMode> { default: BreakMode::All };
-        PER_TICK: "Blocks per tick",
-            "Clicks sent per tick in Fast mode",
-            Slider { min: 1.0, max: 8.0, value: 2.0, decimals: 0 } if AUTO_BUILD_FAST;
-        DIG: "Dig on the way",
-            "Routes may dig through blocks where that is quicker than walking around. Off walks, pillars and bridges only",
-            Toggle { on: true };
-        SCAFFOLD: "Remove scaffolding",
-            "At the end, break the blocks routes put down outside the schematic",
-            Toggle { on: true };
-        FLY: "Fly in creative",
-            "In creative, fly between spots instead of walking, pillaring and bridging; the flight you had is put back at the end",
-            Toggle { on: true };
-        AIR: "Air place",
-            "Place blocks with nothing beside them by clicking the empty cell itself. Vanilla servers accept it; anti-cheat plugins may not",
-            Toggle { on: false };
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every block",
-            Range { min: 45.0, max: 900.0, low: 180.0, high: 400.0, decimals: 0, log: false };
-        DELAY: "Delay",
-            "Milliseconds before each block is placed or dug, rolled fresh inside this range",
-            Range { min: 0.0, max: 600.0, low: 40.0, high: 120.0, decimals: 0, log: false };
-        IN_GUI: "Allow in GUI",
-            "Keep building while a screen is open, which no hand could do",
-            Toggle { on: false };
-        FLUIDS: "Fluids",
-            "Pour the schematic's water and lava with buckets, waterlog blocks, and take away sources where air goes. Off leaves fluids as they are",
-            Toggle { on: true };
-        REFILL: "Refill water",
-            "In survival, once every water bucket is poured, fill the empty ones at a water source that refills itself, then go on",
-            Toggle { on: true } if AUTO_BUILD_FLUIDS;
-    }
-
-    AutoFarm / farmer: World, Normal,
-        "Harvests the crop around where you switch it on, then walks back there and stops" {
-        CROP: "Crop",
-            "What is harvested. Sugar cane breaks the second block of every stalk two or more high and leaves the bottom block to grow",
-            Enum<Crop> { default: Crop::SugarCane };
-        RANGE: "Range",
-            "How far from where it was switched on, in blocks across the ground, stalks are harvested. Read when it switches on",
-            Slider { min: 4.0, max: 128.0, value: 32.0, decimals: 0 };
-        COLLECT: "Collect drops",
-            "After the last stalk, walk to the dropped items of the crop in range before going back",
-            Toggle { on: true };
-        TURN: "Turn speed",
-            "Degrees per second the aim may travel, rolled fresh inside this range for every block",
-            Range { min: 45.0, max: 900.0, low: 180.0, high: 400.0, decimals: 0, log: false };
-        DELAY: "Delay",
-            "Ticks to wait after a stalk breaks before the next is hit",
-            Slider { min: 0.0, max: 40.0, value: 0.0, decimals: 0 };
-        RENDER: "Render",
-            "Show the start block, the stalk being broken and the nearest stalks to go in the world",
-            Toggle { on: true };
-        HUD: "Progress HUD",
-            "Show the state, the stalks harvested and to go, and a bar of the share done",
-            Toggle { on: true };
-        IN_GUI: "Allow in GUI",
-            "Keep harvesting while a screen is open, which no hand could do",
-            Toggle { on: false };
-    }
-
-    Scaffold / scaffold: World, Blatant,
-        "Places blocks under you as you walk off edges" {
-        MODE: "Mode",
-            "Legit only sneaks at edges. GodBridge places under you with a look the camera does not show. TellyBridge jumps and fills your starting layer from the air",
-            Enum<ScaffoldMode> { default: ScaffoldMode::GodBridge };
-        DELAY: "Delay",
-            "Ticks to wait after a placement before the next",
-            Slider { min: 0.0, max: 10.0, value: 0.0, decimals: 0 };
-        AUTO_BLOCK: "AutoBlock",
-            "Select the hotbar slot with the most usable blocks when you are not holding any, and go back on disable",
-            Toggle { on: true };
-        EXPAND: "Expand",
-            "How close in blocks you must be to a side of your block before the hole beside it is filled. 0 never",
-            Slider { min: 0.0, max: 0.5, value: 0.3, decimals: 2 };
-        TOWER: "Tower",
-            "How you climb while jump is held: Jump and Step jump every ground tick, Motion launches at 0.42 and pulls down past a block, Smooth jumps every third ground tick",
-            Enum<Tower> { default: Tower::Off };
-        BLOCKS: "Blocks",
-            "Which blocks may be used: any, all but the filter, or only the filter",
-            Enum<BlockFilter> { default: BlockFilter::All };
-        FILTER: "Filter blocks",
-            "The blocks Blacklist leaves out or Whitelist allows",
-            List { list: &super::esp::blocks::SCAFFOLD } if SCAFFOLD_FILTERED;
-        PITCH_CHECK: "Pitch check",
-            "Only work while you look down at least Pitch angle",
-            Toggle { on: false };
-        PITCH_ANGLE: "Pitch angle",
-            "Degrees below level your camera must look",
-            Slider { min: 0.0, max: 90.0, value: 60.0, decimals: 0 } if Show::On(offset_of(scaffold::PITCH_CHECK.0));
-        BLOCK_COUNT: "Block count",
-            "Show how many of the held block you carry, under the crosshair",
-            Toggle { on: false };
-        SNEAK_DELAY: "Sneak delay",
-            "Milliseconds the edge sneak is held after the edge, rolled fresh inside this range for each sneak",
-            Range { min: 0.0, max: 1000.0, low: 60.0, high: 140.0, decimals: 0, log: false } if SCAFFOLD_LEGIT;
-        REQUIRE_SNEAK: "Require sneak",
-            "Only sneak at edges while you hold sneak, and lift your sneak away from them",
-            Toggle { on: false } if SCAFFOLD_LEGIT;
-        ACTIVATION: "Activation blocks",
-            "Blocks you must place by hand under you before it takes over. 0 starts at once",
-            Slider { min: 0.0, max: 10.0, value: 0.0, decimals: 0 } if SCAFFOLD_BRIDGE;
-        REQUIRE_RIGHT_CLICK: "Require right click",
-            "Only bridge while the use key is held",
-            Toggle { on: false } if SCAFFOLD_TELLY;
-        Y_INCREASE: "Y increase",
-            "Blocks a jump may climb above the starting layer before placing stops, one more or less now and then",
-            Slider { min: 0.0, max: 10.0, value: 3.0, decimals: 0 } if SCAFFOLD_TELLY;
-        TURN: "Turn speed",
-            "Degrees per tick the sent look may turn, rolled fresh inside this range every tick",
-            Range { min: 1.0, max: 90.0, low: 30.0, high: 55.0, decimals: 0, log: false };
-        REACH: "Reach",
-            "Blocks from your eye a click may reach. The server allows your block reach, 4.5 in survival, plus 1",
-            Slider { min: 2.0, max: 6.0, value: 4.4, decimals: 1 };
-    }
-
-    Flight / flight: Movement, Blatant,
-        "Flies without the server having granted it, at creative speed" {
-        SPEED: "Speed",
-            "Flying speed, where 0.05 is what creative mode gives you and sprinting doubles it",
-            Slider { min: 0.0, max: 0.2, value: 0.05, decimals: 2 };
-        ANTI_KICK: "Anti kick",
-            "How the server's floating counter is reset: Drop falls for a tick, Packet reports a fall that did not happen",
-            Enum<AntiKick> { default: AntiKick::Packet };
-        EVERY: "Anti kick every",
-            "Ticks of flight between resets, well under the 80 a server allows",
-            Slider { min: 1.0, max: 200.0, value: 20.0, decimals: 0 };
-        FOR: "Anti kick for",
-            "Ticks each reset lasts, which under Drop is how far you sag. Packet always uses at least 3",
-            Slider { min: 1.0, max: 20.0, value: 1.0, decimals: 0 };
-    }
-
-    Sneak / sneak: Movement, Legit,
+    Sneak / sneak: Utility, Legit,
         "Holds sneak on whether or not the key is pressed" {}
 
-    AutoWalk / auto_walk: Movement, Legit,
-        "Holds forward on whether or not the key is pressed" {
-        PAUSE_ON_SCREEN: "Pause on screen",
-            "Stop walking while a screen is open, as a hand on the keys would",
-            Toggle { on: false };
-        SPRINT: "Sprint", "Hold the sprint key too",
+    NewChunks / new_chunks: Utility, Legit,
+        "Marks chunks generated as you load them, from liquid that starts flowing next to a source. Only chunks loaded while this is on" {
+        SHOW_OLD: "Show old",
+            "Also mark chunks that already held flowing liquid when they arrived",
             Toggle { on: true };
-        AUTO_JUMP: "Auto jump",
-            "Jump up one-block steps in the way, as the Auto-Jump option does, whatever that option is set to",
-            Toggle { on: true };
+        HEIGHT: "Height",
+            "Y level the marks are drawn at",
+            Slider { min: -64.0, max: 320.0, value: 0.0, decimals: 0 };
+        RANGE: "Range",
+            "How far from you in chunks marks are drawn",
+            Slider { min: 4.0, max: 128.0, value: 32.0, decimals: 0 };
     }
 
-    NoFall / no_fall: Movement, Blatant,
-        "Reports you as standing on the ground while you fall, so the server charges no fall damage" {
-        PAUSE_ON_MACE: "Pause on mace",
-            "Take the fall while holding a mace, whose smash attack is paid for with the distance fallen",
-            Toggle { on: true };
-    }
-
-    VClip / vclip: Movement, Blatant,
-        "Moves you straight up or down by a set number of blocks, then switches itself off" {
-        DISTANCE: "Distance",
-            "Whole blocks to move, negative for down. Past 20 a vanilla server puts you back",
-            Slider { min: -50.0, max: 50.0, value: 5.0, decimals: 0 };
-    }
-
-    Velocity / velocity: Movement, Blatant,
-        "Ignores knockback, cobwebs and water drag" {
-        KNOCKBACK: "Attack knockback",
-            "Drop the motion the server sends when you are hit, which also covers wind charges, fishing rods and launch pads",
-            Toggle { on: true };
-        EXPLOSIONS: "Explosion knockback",
-            "Drop the push from TNT, creepers, crystals and beds, which some servers also use for hits",
-            Toggle { on: true };
-        NO_WEB: "No web",
-            "Walk and fall through cobwebs at full speed",
-            Toggle { on: true };
-        NO_WATER_DRAG: "No water drag",
-            "Move through water at land speed, as three levels of Depth Strider would on the bottom",
-            Toggle { on: false };
-    }
-
-    Pathfinder / pathfinder: Movement, Legit,
-        "Settings for .goto and .follow routes; they apply whether this is on or off" {
-        PARKOUR: "Parkour",
-            "Let .goto and .follow plan sprint jumps across gaps",
-            Toggle { on: true };
-        DIG: "Dig",
-            "Let .goto and .follow break blocks where that is quicker than walking around",
-            Toggle { on: false };
-        PLACE: "Place",
-            "Let .goto and .follow pillar up and bridge gaps with throwaway blocks you carry",
-            Toggle { on: false };
-        THROWAWAY: "Throwaway blocks",
-            "Blocks a route may place; the first in this list that you carry is used",
-            List { list: &super::pathfinder::THROWAWAY };
-        TURN_SPEED: "Turn speed",
-            "Degrees per second the camera turns toward where a route looks",
-            Slider { min: 45.0, max: 900.0, value: 360.0, decimals: 0 };
-        FOLLOW_DISTANCE: "Follow distance",
-            "Blocks from the player's feet .follow stops at",
-            Slider { min: 2.0, max: 16.0, value: 3.0, decimals: 0 };
-        AVOID_HAZARDS: "Avoid hazards",
-            "Keep every route out of and away from lava, fire, magma, cactus, berry bushes, wither roses and downward bubble columns",
-            Toggle { on: true };
-        MAX_FALL: "Max fall",
-            "Longest drop a route takes onto dry ground; above 3 the fall hurts, drops into deep enough water are always allowed",
-            Slider { min: 1.0, max: 20.0, value: 3.0, decimals: 0 };
-    }
-
-    AutoSell / auto_sell: Misc, Normal,
-        "Types the sell command whenever a chosen item is in your inventory" {
-        ITEMS: "Items",
-            "Which items are sold whenever one turns up in your inventory",
-            List { list: &super::items::LIST };
-        COMMAND: "Command",
-            "Sent once per sale, %s replaced with the item's id. A leading / is optional and stripped either way",
-            Text { max_len: 128, default: "sellall inventory %s", expand: false, hint: "Type a command" };
-    }
-
-    GamemodeNotifier / gamemode_notifier: Misc, Legit,
+    GamemodeNotifier / gamemode_notifier: Utility, Legit,
         "Says in chat when another player's gamemode changes" {
         SURVIVAL: "Survival",
             "Report changes to survival",
@@ -1682,7 +746,7 @@ modules! {
             Toggle { on: true };
     }
 
-    CoordLogger / coord_logger: World, Legit,
+    CoordLogger / coord_logger: Utility, Legit,
         "Says where withers spawn, dragons die and end portals open. 26.2 servers send only the direction past 32 blocks; older ones may send the position" {
         WITHER: "Wither spawns",
             "Report a wither spawning",
@@ -1701,21 +765,7 @@ modules! {
             Slider { min: 5.0, max: 600.0, value: 60.0, decimals: 0 } if COORD_LOGGER_LINE;
     }
 
-    Special / special: Misc, Legit,
-        "Cuts a typed phrase out of chat lines, formatting codes ignored" {
-        PHRASE: "Phrase",
-            "Cut out of every chat line, wherever it appears",
-            Text { max_len: 64, default: "", expand: true, hint: "Type a phrase" };
-    }
-
-    Commands / commands: Misc, Legit,
-        "Runs chat lines that start with the prefix as client commands instead of sending them" {
-        PREFIX: "Prefix",
-            "What a line starts with to be run here rather than sent. Never /",
-            Text { max_len: 4, default: ".", expand: false, hint: "." };
-    }
-
-    BetterTooltips / better_tooltips: Misc, Legit,
+    BetterTooltips / better_tooltips: Utility, Legit,
         "Adds previews and extra rows to item tooltips" {
         DISPLAY_WHEN: "Display when",
             "Keybind shows previews only while the preview key is held, Always shows them on every tooltip",
@@ -1758,78 +808,17 @@ modules! {
             Toggle { on: false };
     }
 
-    Spam / spam: Misc, Blatant,
-        "Sends a message over and over, a delay apart, with random text around it if you like" {
-        MESSAGE: "Message",
-            "Sent every time. A leading / runs it as a command",
-            Text { max_len: 256, default: "", expand: true, hint: "Type a message" };
-        DELAY: "Delay",
-            "Ticks between messages, 20 to a second, rolled fresh inside this range. Under 20 for long gets you kicked, and a lagging server needs more",
-            Range { min: 1.0, max: 1200.0, low: 40.0, high: 80.0, decimals: 0, log: true };
+    Special / special: Utility, Legit,
+        "Cuts a typed phrase out of chat lines, formatting codes ignored" {
+        PHRASE: "Phrase",
+            "Cut out of every chat line, wherever it appears",
+            Text { max_len: 64, default: "", expand: true, hint: "Type a phrase" };
+    }
+
+    Commands / commands: Utility, Legit,
+        "Runs chat lines that start with the prefix as client commands instead of sending them" {
         PREFIX: "Prefix",
-            "Put random letters and digits and a space before the message. Skipped for a command",
-            Toggle { on: false };
-        PREFIX_LENGTH: "Prefix length",
-            "How many random characters go in front, rolled inside this range",
-            Range { min: 1.0, max: 16.0, low: 4.0, high: 8.0, decimals: 0, log: false };
-        SUFFIX: "Suffix",
-            "Put a space and random letters and digits after the message",
-            Toggle { on: false };
-        SUFFIX_LENGTH: "Suffix length",
-            "How many random characters go after, rolled inside this range",
-            Range { min: 1.0, max: 16.0, low: 4.0, high: 8.0, decimals: 0, log: false };
-    }
-
-    Speed / speed: Movement, Blatant, "Modifies your movement speed" {
-        SPEED: "Speed",
-            "Blocks per second",
-            Slider { min: 0.0, max: 20.0, value: 5.6, decimals: 1 };
-        IN_LIQUIDS: "In liquids",
-            "Toggle to apply while in water or lava",
-            Toggle { on: false };
-        ONLY_ON_GROUND: "Only on ground",
-            "Only apply while standing on a block",
-            Toggle { on: false };
-    }
-
-    UiUtils / ui_utils: Misc, Blatant,
-        "UI-Utils' container buttons: close or de-sync a screen without the server agreeing, hold back or drop click packets, save a screen and forge clicks" {
-        RESTORE_KEY: "Restore GUI key",
-            "Reopens the screen kept by Save GUI, with no screen open",
-            Key { default: Bound::Key(KeyCode::KeyV) };
-        BYPASS_PACK: "Bypass resource pack",
-            "Answer a required server resource pack as accepted and loaded without downloading it",
-            Toggle { on: false };
-        FORCE_DENY: "Force deny",
-            "Bypass optional resource packs too, not only required ones",
-            Toggle { on: false } if UI_UTILS_BYPASS;
-    }
-
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn handles_point_at_their_rows() {
-        let name = |i: u16| SETTINGS[i as usize].name;
-        assert_eq!(name(trigger_bot::REQUIRE_WEAPON.0), "Require weapon");
-        assert_eq!(name(aim_assist::IGNORE_WALLS.0), "Ignore walls");
-        assert_eq!(name(auto_mace::WALLS.0), "Through walls");
-        assert_eq!(name(auto_totem::DELAY.0), "Delay");
-        assert_eq!(name(xray::RANGE.0), "Range");
-        assert_eq!(name(nametags::DISTANCE.0), "Distance");
-        assert_eq!(name(freecam::SPRINT_SPEED.0), "Sprint speed");
-        assert_eq!(name(flight::FOR.0), "Anti kick for");
-        assert_eq!(name(special::PHRASE.0), "Phrase");
-        assert_eq!(name(auto_sell::COMMAND.0), "Command");
-        assert_eq!(name(spam::SUFFIX_LENGTH.0), "Suffix length");
-        assert_eq!(name(vclip::DISTANCE.0), "Distance");
-        assert_eq!(name(commands::PREFIX.0), "Prefix");
-        assert_eq!(name(better_tooltips::FOOD_VALUES.0), "Food values");
-        for m in &MODULES {
-            assert!(std::ptr::eq(module(m.id), m));
-        }
+            "What a line starts with to be run here rather than sent. Never /",
+            Text { max_len: 4, default: ".", expand: false, hint: "." };
     }
 }

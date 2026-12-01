@@ -103,11 +103,6 @@ pub(super) fn run_exit_tasks_on_exit(mut exit: bevy::ecs::message::MessageReader
 pub(crate) fn save_on_session_end() {
     #[cfg(lua_mods)]
     crate::modules::script::leave();
-    crate::modules::pathfinder::reset();
-    crate::modules::auto_mine::reset();
-    crate::modules::ore_miner::reset();
-    crate::modules::builder::reset();
-    crate::modules::farmer::reset();
     crate::modules::save();
     #[cfg(feature = "click_gui")]
     crate::gui::clickgui::flush_look();
@@ -232,9 +227,6 @@ pub(super) fn apply_gui_nav(
             in_world: s.in_world,
             container_id: s.session.container_id,
             container_kind: s.session.container_kind,
-            #[cfg(feature = "ui_utils")]
-            reopen: std::mem::take(&mut s.session.ui_utils.reopen),
-            #[cfg(not(feature = "ui_utils"))]
             reopen: false,
             sign_editor_open: s.session.sign_editor_open.take(),
             signing_prompt: std::mem::take(&mut s.session.chat_signing_prompt),
@@ -484,9 +476,6 @@ pub(super) fn apply_gui_nav(
     crate::gui::lua_list::poll(&mut state);
 
     let Some(next) = state.nav.take() else { return };
-    #[cfg(feature = "ui_utils")]
-    let (silent_close, silent_sign) = state.ui_utils.take_skips();
-    #[cfg(not(feature = "ui_utils"))]
     let (silent_close, silent_sign) = (false, false);
     if next == state.screen {
         return;

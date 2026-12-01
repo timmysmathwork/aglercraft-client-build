@@ -139,7 +139,7 @@ pub fn look_toward_by(
     let step = shape.step();
     let partial = crate::renderer::systems::partial_ticks(s);
     let (want_yaw, want_pitch) =
-        super::aim_assist::look_at(super::aim_assist::eye(s, partial), aim);
+        look_at(eye(s, partial), aim);
     (
         d.0 - step(wrap_degrees(want_yaw - yaw), rate, dt),
         d.1 - step(want_pitch - pitch, rate, dt),
@@ -148,7 +148,7 @@ pub fn look_toward_by(
 
 pub fn body_step(s: &mut SharedState, aim: [f64; 3], rate: f32) {
     const TICK: f32 = 0.05;
-    let (want_yaw, want_pitch) = super::aim_assist::look_at(super::aim_assist::eye(s, 1.0), aim);
+    let (want_yaw, want_pitch) = look_at(eye(s, 1.0), aim);
     let (yaw, pitch) = (s.camera_yaw, s.camera_pitch);
     s.camera_yaw = yaw + step(wrap_degrees(want_yaw - yaw), rate, TICK);
     s.camera_pitch = (pitch + step(want_pitch - pitch, rate, TICK)).clamp(-89.0, 89.0);
@@ -189,4 +189,23 @@ mod tests {
         assert!((step_capped(-10.0, 900.0, tick) + 10.0).abs() <= 0.15);
         assert_eq!(step_capped(DEADZONE * 0.5, 900.0, tick), 0.0);
     }
+}
+
+fn eye(s: &SharedState, partial: f32) -> [f64; 3] {
+    let (prev, cur) = (s.session.player_pos_prev, s.session.player_pos);
+    let at = |i: usize| prev[i] + (cur[i] - prev[i]) * f64::from(partial);
+    [
+        at(0),
+        at(1) + f64::from(crate::renderer::systems::session_eye_height(&s.session)),
+        at(2),
+    ]
+}
+
+fn look_at(eye: [f64; 3], to: [f64; 3]) -> (f32, f32) {
+    let [dx, dy, dz] = [(to[0] - eye[0]) as f32, (to[1] - eye[1]) as f32, (to[2] - eye[2]) as f32];
+    let horizontal = (dx * dx + dz * dz).sqrt();
+    (
+        (-dx).atan2(-dz).to_degrees(),
+        dy.atan2(horizontal).to_degrees(),
+    )
 }
