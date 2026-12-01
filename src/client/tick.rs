@@ -1154,6 +1154,10 @@ pub(crate) fn handle_tick(bot: &Client, shared: &SharedMutex) {
             s.respawns = s.respawns.wrapping_add(1);
         }
         s.session.dead = dead;
+        if dead {
+            crate::modules::extras::note_death_gg();
+        }
+        crate::modules::extras::auto_gg_tick(bot);
         s.session.death_score = death_score;
         s.session.food = food;
         s.session.saturation = saturation;

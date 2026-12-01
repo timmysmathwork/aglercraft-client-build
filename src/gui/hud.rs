@@ -324,7 +324,7 @@ pub fn draw(
         l.fixed = true;
         put(ElementId::Tps, l);
     }
-    if crate::diag::MEMORY_METRICS && hud.shown(ElementId::Ram) {
+    if (crate::diag::MEMORY_METRICS || crate::modules::extras::memory_hud_on()) && hud.shown(ElementId::Ram) {
         let mut l = line(
             crate::lang::trf!("hud.ram", Bytes(info.runtime.rss_bytes)),
             TEXT_COLOR,

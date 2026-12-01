@@ -77,5 +77,9 @@
   "modmsg.hud_panel.ping_graph": "Ping Graph",
   "modmsg.hud_panel.reach": "Reach Display",
   "modmsg.hud_panel.target": "Target HUD",
-  "modmsg.hud_panel.keystrokes": "Keystrokes"
+  "modmsg.hud_panel.keystrokes": "Keystrokes",
+  "modmsg.hud_panel.waypoints": "Waypoints",
+  "modmsg.hud_panel.inventory": "Inventory HUD",
+  "modmsg.hud_panel.item_counter": "Item Counter",
+  "modmsg.hud_panel.durability": "Item Durability"
 }

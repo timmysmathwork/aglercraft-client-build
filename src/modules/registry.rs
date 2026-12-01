@@ -979,4 +979,67 @@ modules! {
         STATUS: "Density", "All particles, a reduced set, or only the essential ones",
             Enum<ParticleStatus> { default: ParticleStatus::All };
     }
+
+    ToggleSprint / toggle_sprint: Utility, Legit,
+        "Keeps you sprinting whenever you walk forward, no key held" {}
+
+    ChatTimestamps / chat_timestamps: Utility, Legit,
+        "Prefixes every chat line with the time it arrived" {
+        OFFSET: "Clock offset",
+            "Hours added to this machine's clock, in case your time zone differs from UTC",
+            Slider { min: -12.0, max: 12.0, value: 0.0, decimals: 0 };
+    }
+
+    AutoGG / auto_gg: Utility, Legit,
+        "Says a message in chat a moment after you die" {
+        MESSAGE: "Message", "Sent to chat after the delay",
+            Text { max_len: 64, default: "gg", expand: false, hint: "Message to send" };
+        DELAY: "Delay", "Milliseconds to wait after dying before sending",
+            Slider { min: 0.0, max: 5000.0, value: 800.0, decimals: 0 };
+        ON_DEATH: "On death", "Trigger when you die",
+            Toggle { on: true };
+    }
+
+    Waypoints / waypoints: Utility, Legit,
+        "Saved positions listed on the HUD with their distance; manage them with the .waypoint command" {
+        RANGE: "Range", "Only waypoints within this many blocks are listed",
+            Slider { min: 32.0, max: 512.0, value: 256.0, decimals: 0 };
+        MAX_SHOWN: "Max shown", "Nearest waypoints to list",
+            Slider { min: 1.0, max: 8.0, value: 5.0, decimals: 0 };
+    }
+
+    InventoryHud / inventory_hud: Utility, Legit,
+        "Draws your inventory on screen so you never open it to check what you carry" {
+        BACKGROUND: "Background", "Draw a dark panel behind the slots",
+            Toggle { on: true };
+        SCALE: "Scale", "Size multiplier for the whole panel",
+            Slider { min: 0.5, max: 2.0, value: 1.0, decimals: 2 };
+    }
+
+    ItemCounter / item_counter: Utility, Legit,
+        "Counts every stack of your held item across the inventory" {
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    ItemDurability / item_durability: Interface, Legit,
+        "Shows the durability of the tool or armor you are holding, with a colored bar" {
+        BACKGROUND: "Background", "Draw a dark strip behind the text",
+            Toggle { on: true };
+    }
+
+    MemoryUsage / memory_usage: Performance, Legit,
+        "Shows the client's memory usage in the HUD extras" {}
+
+    DynamicFps / dynamic_fps: Performance, Legit,
+        "Lowers the frame rate while you are away from the keyboard to save power" {
+        AFK_AFTER: "AFK after", "Seconds without input before the idle limit kicks in",
+            Slider { min: 10.0, max: 600.0, value: 60.0, decimals: 0 };
+    }
+
+    EntityCulling / entity_culling: Performance, Legit,
+        "Skips rendering entities farther than the chosen distance; they are still simulated and visible in world maps" {
+        DISTANCE: "Distance", "Entities beyond this many blocks are not drawn",
+            Slider { min: 16.0, max: 512.0, value: 128.0, decimals: 0 };
+    }
 }

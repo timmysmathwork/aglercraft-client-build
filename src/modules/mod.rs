@@ -10,6 +10,7 @@ pub mod combat_hud;
 pub mod commands;
 pub mod coord_logger;
 pub mod extra_hud;
+pub mod extras;
 pub mod freecam;
 pub mod fullbright;
 pub mod gamemode_notifier;

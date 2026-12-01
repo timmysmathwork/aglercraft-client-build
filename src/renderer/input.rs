@@ -688,7 +688,7 @@ pub(crate) fn bot_movement_input(
 ) {
     #[cfg(feature = "budget")]
     let _t = crate::diag::budget::timed(crate::diag::budget::Slot::Input);
-    let toggle_mode = state.options.toggle_sprint;
+    let toggle_mode = state.options.toggle_sprint || crate::modules::extras::toggle_sprint_on();
     if camera.free() || state.screen.is_open() || crate::gui::keyboard_elsewhere() {
         *last_forward_tap = None;
         if !toggle_mode {

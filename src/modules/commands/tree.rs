@@ -204,6 +204,12 @@ fn builtin_children(b: &mut B, shape: Shape, table: &Table) -> (bool, Vec<usize>
             false,
             vec![b.arg(tr!("commands.arg.text"), greedy(), true, vec![])],
         ),
+        Shape::Waypoint => {
+            let name = b.arg(tr!("commands.arg.name"), greedy(), true, vec![]);
+            let mut out = b.lits(["add", "remove"], false, &[name]);
+            out.extend(b.lits(["list", "clear"], true, &[]));
+            (true, out)
+        }
         Shape::Choice(words) => (true, b.lits(words.iter().copied(), true, &[])),
         Shape::Category => {
             let mut out = Vec::new();

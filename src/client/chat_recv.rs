@@ -137,6 +137,7 @@ pub(crate) fn handle_chat(bot: &Client, shared: &SharedMutex, m: ChatPacket) {
         None => (decorated_spans, decorated_events),
     };
     let spans = crate::modules::special::filter(spans);
+    let spans = crate::modules::extras::timestamp(spans);
     #[cfg(lua_mods)]
     let shown = !crate::modules::script::chat(bot, shared, &spans);
     #[cfg(not(lua_mods))]

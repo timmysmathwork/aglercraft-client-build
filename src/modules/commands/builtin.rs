@@ -19,6 +19,7 @@ pub struct Builtin {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Shape {
+    Waypoint,
     Help,
     Module,
     Set,
@@ -119,7 +120,16 @@ impl Call<'_> {
 
 const DEV_BUILTINS: usize = 0;
 
-pub static BUILTINS: [Builtin; 11] = [
+pub static BUILTINS: [Builtin; 12] = [
+    Builtin {
+        name: "waypoint",
+        aliases: &["wp"],
+        usage: Key::of("commands.waypoint.usage"),
+        tip: Key::of("commands.waypoint.tip"),
+        tip_names: no_names,
+        shape: Shape::Waypoint,
+        run: waypoint,
+    },
     Builtin {
         name: "help",
         aliases: &[],
@@ -839,4 +849,36 @@ fn server(c: &mut Call) {
         .map_or_else(|| unsent.to_string(), |h| h.to_string());
     c.line(row(tr!("commands.server.seed_hash"), seed));
     c.line(row(tr!("commands.server.links"), links.to_string()));
+}
+
+fn waypoint(c: &mut Call) {
+    use crate::modules::extras;
+    let sub = c.arg(1).unwrap_or("list");
+    match sub {
+        "add" => match c.arg(2) {
+            Some(name) => match extras::waypoint_add(c.shared, &name.replace(" ", "_")) {
+                Ok(msg) => c.ok(msg),
+                Err(e) => c.err(e),
+            },
+            None => c.err("usage: .waypoint add <name>"),
+        },
+        "remove" | "delete" => match c.arg(2) {
+            Some(name) => match extras::waypoint_remove(&name.replace(" ", "_")) {
+                Ok(msg) => c.ok(msg),
+                Err(e) => c.err(e),
+            },
+            None => c.err("usage: .waypoint remove <name>"),
+        },
+        "clear" => c.ok(extras::waypoint_clear()),
+        _ => {
+            let list = extras::waypoint_list();
+            if list.is_empty() {
+                c.ok("no waypoints saved; add one with .waypoint add <name>");
+            } else {
+                for line in list {
+                    c.ok(line);
+                }
+            }
+        }
+    }
 }

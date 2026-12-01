@@ -70,9 +70,14 @@ impl FramerateLimitTracker {
         if gui.benchmark_running() {
             return crate::gui::MAX_FPS_UNLIMITED;
         }
+        let inactivity = if crate::modules::extras::dynamic_fps_afk(Instant::now().duration_since(self.latest_input)) {
+            crate::gui::InactivityFpsLimit::Afk
+        } else {
+            gui.options.inactivity_fps_limit
+        };
         limit_for(
             gui.options.max_fps,
-            gui.options.inactivity_fps_limit,
+            inactivity,
             self.iconified,
             Instant::now().duration_since(self.latest_input),
             !in_world && !matches!(gui.screen, crate::gui::Screen::None),

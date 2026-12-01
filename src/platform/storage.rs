@@ -21,6 +21,7 @@ slots! {
     GAMEPAD = "gamepad.json";
     MODULES = "modules.json";
     FRIENDS = "friends.json";
+    WAYPOINTS = "waypoints.json";
     #[cfg(feature = "click_gui")]
     CLICKGUI = "clickgui.json";
     #[cfg(any(feature = "eagler", target_arch = "wasm32"))]

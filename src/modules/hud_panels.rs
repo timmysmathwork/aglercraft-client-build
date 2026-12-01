@@ -85,6 +85,30 @@ const PANELS: &[Panel] = &[
         label: Key::of("modmsg.hud_panel.keystrokes"),
         draw: super::combat_hud::draw_keystrokes,
     },
+    Panel {
+        module: Id::Waypoints,
+        def: ModPanel { key: "mod:builtin.extras/waypoints", label: "", w: 150.0, h: 90.0, anchor: Anchor::TopRight, offset: Vec2::new(-2.0, 62.0) },
+        label: Key::of("modmsg.hud_panel.waypoints"),
+        draw: super::extras::draw_waypoints,
+    },
+    Panel {
+        module: Id::InventoryHud,
+        def: ModPanel { key: "mod:builtin.extras/inventory", label: "", w: 170.0, h: 80.0, anchor: Anchor::BottomLeft, offset: Vec2::new(2.0, -84.0) },
+        label: Key::of("modmsg.hud_panel.inventory"),
+        draw: super::extras::draw_inventory_hud,
+    },
+    Panel {
+        module: Id::ItemCounter,
+        def: ModPanel { key: "mod:builtin.extras/item_counter", label: "", w: 120.0, h: 13.0, anchor: Anchor::BottomRight, offset: Vec2::new(-2.0, -18.0) },
+        label: Key::of("modmsg.hud_panel.item_counter"),
+        draw: super::extras::draw_item_counter,
+    },
+    Panel {
+        module: Id::ItemDurability,
+        def: ModPanel { key: "mod:builtin.extras/durability", label: "", w: 96.0, h: 26.0, anchor: Anchor::Bottom, offset: Vec2::new(60.0, -60.0) },
+        label: Key::of("modmsg.hud_panel.durability"),
+        draw: super::extras::draw_item_durability,
+    },
 ];
 #[cfg(not(feature = "click_gui"))]
 const PANELS: &[Panel] = &[];
