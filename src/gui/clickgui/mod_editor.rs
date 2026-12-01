@@ -30,7 +30,7 @@ pub(super) struct ModEditor {
 
 impl ClickGuiState {
     pub fn typing(&self) -> bool {
-        self.tab == super::Tab::Mods && self.mod_editor.is_some()
+        self.page == super::Page::Store && self.mod_editor.is_some()
     }
 
     pub(super) fn open_mod_editor(&mut self, file: Option<String>) {
@@ -88,13 +88,13 @@ impl ClickGuiState {
             return;
         };
         let look = self.look;
-        let active = self.focus == Focus::On(Window::Config) && self.drag.is_none();
+        let active = self.focus == Focus::On(Window::Main) && self.drag.is_none();
         let title = match &e.original {
             None => tr!("clickgui.mods.new").to_string(),
             Some(f) => trf!("clickgui.mod_editor.title_edit", f),
         };
         let shell = self.config_shell(p, ui, &title, 1.0e5, active, EDIT_W);
-        self.config.scroll = 0.0;
+        self.main_scroll = 0.0;
         let Some((x, top, cw, view_h, _)) = shell else {
             self.mod_editor = Some(e);
             return;

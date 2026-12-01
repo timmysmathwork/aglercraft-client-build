@@ -452,10 +452,34 @@ fn build_lines_with(
         advanced,
         attack_speed_base: Some(attack_speed_base),
         peaceful,
-        containers: if matches!(preview, Some(Preview::Grid(_))) {
+        containers: if crate::modules::shulker_tooltips::is_shulker(stack.item)
+            && opts.shulker.is_some()
+        {
+            match opts.shulker.and_then(|p| p.list_rows) {
+                // List or Both: the merged list under the module's row cap.
+                Some(rows) => tips::ContainerRows::Compact {
+                    rows,
+                    counts: opts.shulker.is_some_and(|p| p.counts),
+                },
+                // Grid only: the grid is the whole preview; no list under it.
+                None if matches!(preview, Some(Preview::Grid(_))) => {
+                    tips::ContainerRows::Hidden
+                }
+                // Grid mode with the preview key up: fall back to whatever
+                // Better Tooltips would have listed.
+                None if opts.compact => tips::ContainerRows::Compact {
+                    rows: 5,
+                    counts: true,
+                },
+                None => tips::ContainerRows::Vanilla,
+            }
+        } else if matches!(preview, Some(Preview::Grid(_))) {
             tips::ContainerRows::Hidden
         } else if opts.compact {
-            tips::ContainerRows::Compact
+            tips::ContainerRows::Compact {
+                rows: 5,
+                counts: true,
+            }
         } else {
             tips::ContainerRows::Vanilla
         },

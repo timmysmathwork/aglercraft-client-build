@@ -3,7 +3,7 @@ use std::sync::{Mutex, PoisonError};
 
 use super::{
     BIND_H, BindTarget, ClickGuiState, Focus, INDENT, KeyOwner, Overlay, PILL_H, PILL_W, TAB_MODS,
-    TIP_LINE, Tab, Ui, Window, pill, text_y, theme,
+    TIP_LINE, Page, Ui, Window, pill, text_y, theme,
 };
 use crate::gui::painter::Painter;
 use crate::lang::{tr, trf, trn};
@@ -16,7 +16,7 @@ pub(crate) fn collect_drops(
     mut drops: bevy::prelude::MessageReader<bevy::window::FileDragAndDrop>,
     state: bevy::prelude::Res<crate::gui::GuiState>,
 ) {
-    let on_tab = state.screen == crate::gui::Screen::ClickGui && state.clickgui.tab == Tab::Mods;
+    let on_tab = state.screen == crate::gui::Screen::ClickGui && state.clickgui.page == Page::Store;
     for drop in drops.read() {
         if let bevy::window::FileDragAndDrop::DroppedFile { path_buf, .. } = drop
             && on_tab
@@ -111,7 +111,7 @@ impl ClickGuiState {
             return self.explore_window(p, ui);
         }
         let look = self.look;
-        let active = self.focus == Focus::On(Window::Config) && self.drag.is_none();
+        let active = self.focus == Focus::On(Window::Main) && self.drag.is_none();
         let Some((x, top, cw, view_h, scroll)) =
             self.config_shell(p, ui, TAB_MODS.get(), self.mods_h, active, MODS_W)
         else {

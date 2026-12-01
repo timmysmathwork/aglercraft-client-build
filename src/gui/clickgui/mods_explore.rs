@@ -18,18 +18,18 @@ const ASK: Key = Key::of("clickgui.explore.ask");
 impl ClickGuiState {
     pub(super) fn open_explore(&mut self) {
         self.mod_explore = true;
-        self.config.scroll = 0.0;
+        self.main_scroll = 0.0;
         online::refresh();
     }
 
     pub(super) fn close_explore(&mut self) {
         self.mod_explore = false;
-        self.config.scroll = 0.0;
+        self.main_scroll = 0.0;
     }
 
     pub(super) fn explore_window(&mut self, p: &mut Painter, ui: &Ui) {
         let look = self.look;
-        let active = self.focus == Focus::On(Window::Config) && self.drag.is_none();
+        let active = self.focus == Focus::On(Window::Main) && self.drag.is_none();
         let title = tr!("clickgui.mods.explore");
         let Some((x, top, cw, view_h, scroll)) =
             self.config_shell(p, ui, title, self.mods_h, active, MODS_W)

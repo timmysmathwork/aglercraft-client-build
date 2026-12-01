@@ -10,6 +10,7 @@ use bevy::input::ButtonInput;
 use bevy::prelude::{KeyCode, MouseButton};
 
 use super::registry::{Id, better_tooltips as setting, options};
+use super::shulker_tooltips::ShulkerStyle;
 use super::store;
 use crate::gui::keybinds::Bound;
 use crate::gui::painter::{Painter, argb};
@@ -58,6 +59,9 @@ pub struct Opts {
     pub hint_key: Option<Bound>,
     pub containers: bool,
     pub compact: bool,
+    /// The Shulker Tooltips module's plan for shulker boxes. While it is on
+    /// it takes over shulker boxes; `None` leaves them to Better Tooltips.
+    pub shulker: Option<ShulkerPlan>,
     pub books: bool,
     pub banners: bool,
     pub maps: bool,
@@ -75,6 +79,7 @@ impl Opts {
         hint_key: None,
         containers: false,
         compact: false,
+        shulker: None,
         books: false,
         banners: false,
         maps: false,
@@ -99,6 +104,7 @@ impl Opts {
                 .filter(|k| !matches!(k, Bound::Unbound)),
             containers: s.flag(setting::CONTAINERS),
             compact: s.flag(setting::COMPACT_CONTAINERS),
+            shulker: ShulkerPlan::of(super::shulker_tooltips::opts(), previewing),
             books: s.flag(setting::BOOKS),
             banners: s.flag(setting::BANNERS),
             maps: s.flag(setting::MAPS),
@@ -109,6 +115,38 @@ impl Opts {
             reveal_tooltip: s.flag(setting::SHOW_HIDDEN_TOOLTIP),
             reveal_components: s.flag(setting::SHOW_HIDDEN_COMPONENTS),
         }
+    }
+}
+
+/// What Shulker Tooltips wants done with one hovered shulker box, resolved
+/// together with Better Tooltips' preview key so the two never fight.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShulkerPlan {
+    /// Draw the slot grid.
+    pub grid: bool,
+    /// Write the merged list with this many rows before the "+N more" line.
+    pub list_rows: Option<usize>,
+    /// Show "Name xN" counts in the list.
+    pub counts: bool,
+}
+
+impl ShulkerPlan {
+    fn of(o: Option<super::shulker_tooltips::Opts>, previewing: bool) -> Option<ShulkerPlan> {
+        let o = o?;
+        let (grid, list) = match o.style {
+            ShulkerStyle::Grid => (true, false),
+            ShulkerStyle::List => (false, true),
+            ShulkerStyle::Both => (true, true),
+        };
+        // The grid is a preview; like every preview it waits for the preview
+        // key when Better Tooltips is in Keybind mode. The list is a tooltip
+        // row and always shows.
+        let grid = grid && previewing;
+        Some(ShulkerPlan {
+            grid,
+            list_rows: list.then_some(o.max_rows),
+            counts: o.counts,
+        })
     }
 }
 

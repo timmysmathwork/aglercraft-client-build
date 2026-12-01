@@ -34,7 +34,11 @@ pub(crate) struct Ctx<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ContainerRows {
     Vanilla,
-    Compact,
+    /// Merged by item, most first; `rows` is how many to list before the
+    /// "+N more" line. The Better Tooltips compact list uses the vanilla five;
+    /// Shulker Tooltips uses the cap you picked for it. `counts` writes the
+    /// stack size after each name.
+    Compact { rows: usize, counts: bool },
     Hidden,
 }
 

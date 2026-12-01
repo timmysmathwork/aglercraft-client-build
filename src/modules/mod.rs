@@ -9,29 +9,29 @@ pub mod chat_math;
 pub mod chat_translator;
 pub mod combat_hud;
 pub mod commands;
-pub mod coord_logger;
 pub mod extra_hud;
 pub mod extras;
 pub mod freecam;
 pub mod freelook;
 pub mod fullbright;
-pub mod gamemode_notifier;
 pub mod hooks;
 pub mod hud_panels;
 pub mod list;
 pub mod minimap;
-pub mod nametags;
-pub mod new_chunks;
 pub mod no_render;
+pub mod optimizers;
 pub(crate) mod outline;
 pub(crate) mod nearby;
 #[cfg(feature = "click_gui")]
 pub mod persist;
 pub mod place;
+#[cfg(feature = "click_gui")]
+pub mod profiles;
 pub mod registry;
 #[cfg(lua_mods)]
 pub mod script;
 pub mod sent;
+pub mod shulker_tooltips;
 pub mod sneak;
 pub mod special;
 mod turn;
@@ -55,10 +55,7 @@ pub(crate) fn hands_off(st: &crate::session::SharedState) -> bool {
 }
 
 #[cfg_attr(not(feature = "click_gui"), allow(dead_code))]
-pub fn builtin_button(ix: registry::ModuleIx, key: &'static str, _now: f32) -> ButtonAction {
-    if ix == registry::ModuleIx::from(registry::Id::ScreenshotManager) && key == "open_folder" {
-        crate::modules::extras::open_screenshot_folder();
-    }
+pub fn builtin_button(_ix: registry::ModuleIx, _key: &'static str, _now: f32) -> ButtonAction {
     ButtonAction::None
 }
 

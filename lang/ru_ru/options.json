@@ -54,12 +54,6 @@
   "options.InputMode.None": "Нет",
   "options.FullbrightMode.Lighting": "Освещение",
   "options.FullbrightMode.NightVision": "Ночное зрение",
-  "options.Sizing.Perspective": "Перспектива",
-  "options.Sizing.Constant": "Постоянный",
-  "options.Health.Off": "Выкл",
-  "options.Health.Number": "Число",
-  "options.Health.Bar": "Полоска",
-  "options.Health.Both": "Оба",
   "options.OreSource.Auto": "Авто",
   "options.OreSource.Xray": "Иксрей",
   "options.OreSource.SeedXray": "Иксрей по сиду",
@@ -78,5 +72,11 @@
   "options.CrackMode.Fast": "Быстрый",
   "options.ShootMode.Off": "Выкл",
   "options.ShootMode.Release": "Отпуск",
-  "options.ShootMode.Full": "Полный"
+  "options.ShootMode.Full": "Полный",
+  "options.ShulkerStyle.Grid": "Сетка",
+  "options.ShulkerStyle.List": "Список",
+  "options.ShulkerStyle.Both": "Сетка и список",
+  "options.AnchorParticles.All": "Все",
+  "options.AnchorParticles.Reduced": "Меньше",
+  "options.AnchorParticles.None": "Нет"
 }

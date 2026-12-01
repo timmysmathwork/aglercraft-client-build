@@ -742,7 +742,7 @@ fn spawn_particles(
     if let (Some(atlas), Some(gui_assets)) = (&mut atlas.0, &gui_assets) {
         atlas.items = Some(gui_assets.atlas.clone());
     }
-    let status = crate::modules::visual::particle_status(gui.options.particles);
+    let status = gui.options.particles;
     let eye = view.camera_world;
     let world_arc = particle_world();
     let world = world_arc
@@ -2216,7 +2216,11 @@ fn emit_ambient(
             }
         }
         Ambient::RespawnAnchor => {
-            if ctx.one_in(100) {
+            // The Anchor Optimizer module may throttle or skip this anchor's
+            // smoke and hum; with the module off the plan is the vanilla one.
+            let plan =
+                crate::modules::optimizers::anchor_plan(cell, &ctx.eye.to_array());
+            if plan.sound && ctx.one_in(100) {
                 play(
                     "block.respawn_anchor.ambient",
                     Bus::Blocks,
@@ -2225,15 +2229,17 @@ fn emit_ambient(
                     1.0,
                 );
             }
-            let x = 0.5 + (0.5 - ctx.f32());
-            let z = 0.5 + (0.5 - ctx.f32());
-            let ya = ctx.f32() * 0.04;
-            ctx.emit(
-                &P::ReversePortal,
-                rel(cell, [x, 1.0, z]),
-                Vec3::new(0.0, ya, 0.0),
-                false,
-            );
+            if plan.rate > 0 && (plan.rate == 1 || ctx.one_in(plan.rate)) {
+                let x = 0.5 + (0.5 - ctx.f32());
+                let z = 0.5 + (0.5 - ctx.f32());
+                let ya = ctx.f32() * 0.04;
+                ctx.emit(
+                    &P::ReversePortal,
+                    rel(cell, [x, 1.0, z]),
+                    Vec3::new(0.0, ya, 0.0),
+                    false,
+                );
+            }
         }
         Ambient::EnchantingTable => {
             for dy in 0..2i32 {

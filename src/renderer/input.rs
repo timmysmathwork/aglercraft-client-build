@@ -1502,15 +1502,6 @@ pub(super) fn toggle_screen(
             );
             return;
         }
-        #[cfg(feature = "click_gui")]
-        if crate::modules::extras::mod_menu_just(&keys, &buttons)
-            && (state.screen == Screen::None || state.screen_is_menu())
-        {
-            state.clickgui.open_to_mods();
-            state.clickgui_parent = state.screen;
-            enter_screen(Screen::ClickGui, &mut state, &shared, &mut windows, &buttons);
-            return;
-        }
     }
 
     let creative_search_focused =

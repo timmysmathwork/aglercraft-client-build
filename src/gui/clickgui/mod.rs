@@ -1,7 +1,7 @@
-#[cfg(not(feature = "module_panel"))]
-mod columns;
 #[cfg(lua_mods)]
 mod mod_editor;
+#[cfg(not(feature = "module_panel"))]
+mod pages;
 #[cfg(lua_mods)]
 pub(crate) mod mods;
 #[cfg(lua_mods)]
@@ -14,7 +14,7 @@ pub(crate) mod theme;
 use bevy::prelude::Vec2;
 
 use crate::gui::keybinds::Bound;
-use crate::lang::Key;
+use crate::lang::{Key, trf};
 use crate::modules::list::BitList;
 use crate::modules::registry::{
     Category, Kind, Mode, ModuleIx, SettingDef, module, module_count, option_label,
@@ -64,9 +64,6 @@ const TEXT_H: f32 = 8.0;
 const POP_SECS: f32 = 0.16;
 const POP_FROM: f32 = 0.93;
 
-#[cfg(not(feature = "module_panel"))]
-const BUTTON_W: f32 = PROFILE_W;
-const BUTTON_H: f32 = if TOUCH { 20.0 } else { 12.0 };
 const PILL_W: f32 = if TOUCH { 24.0 } else { 16.0 };
 const PILL_H: f32 = if TOUCH { 12.0 } else { 8.0 };
 
@@ -83,23 +80,18 @@ enum Control {
     Setting(u16),
     Channel(u8),
     Config(Cfg),
-    #[cfg(not(feature = "module_panel"))]
-    BarProfile,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Cfg {
-    Profile,
     Scale,
     Opacity,
     Radius,
     RowHeight,
-    ColumnWidth,
 }
 
 #[derive(Clone, Copy)]
 enum CfgRow {
-    Profile,
     Accent,
     Surface,
     Scale,
@@ -121,19 +113,30 @@ enum CfgRow {
     },
 }
 
+/// Which modules the list shows. All and Enabled are the extra chips beside
+/// the five category ones.
+#[derive(Clone, Copy, PartialEq)]
+enum Filter {
+    All,
+    Enabled,
+    Category(Category),
+}
+
+impl Filter {
+    fn picks(&self, m: &'static crate::modules::registry::ModuleDef) -> bool {
+        match self {
+            Filter::All => true,
+            Filter::Enabled => store().armed(m.id),
+            Filter::Category(c) => m.category == *c,
+        }
+    }
+}
+
 fn cfg_shown(row: CfgRow) -> bool {
-    !(TOUCH
-        && matches!(
-            row,
-            CfgRow::Slider {
-                ctl: Cfg::RowHeight | Cfg::ColumnWidth,
-                ..
-            }
-        ))
+    !(TOUCH && matches!(row, CfgRow::Slider { ctl: Cfg::RowHeight, .. }))
 }
 
 const CFG: &[CfgRow] = &[
-    CfgRow::Profile,
     CfgRow::Accent,
     CfgRow::Surface,
     CfgRow::Scale,
@@ -163,23 +166,12 @@ const CFG: &[CfgRow] = &[
         ctl: Cfg::RowHeight,
         name: "Row height",
         label: Key::of("clickgui.config.row_height"),
-        min: 11.0,
-        max: 18.0,
+        min: 12.0,
+        max: 24.0,
         decimals: 0,
         shown: 1.0,
         whole: true,
         field: |l| &mut l.row_h,
-    },
-    CfgRow::Slider {
-        ctl: Cfg::ColumnWidth,
-        name: "Column width",
-        label: Key::of("clickgui.config.column_width"),
-        min: 86.0,
-        max: 150.0,
-        decimals: 0,
-        shown: 1.0,
-        whole: true,
-        field: |l| &mut l.panel_w,
     },
     CfgRow::Toggle {
         name: "Dim background",
@@ -204,12 +196,6 @@ const CFG: &[CfgRow] = &[
     },
 ];
 
-#[cfg(not(feature = "module_panel"))]
-const PROFILE_W: f32 = 92.0;
-
-#[cfg(not(feature = "module_panel"))]
-const PROFILE_TIP: Key = Key::of("clickgui.profile.tip");
-
 const SCALE_MIN: f32 = 0.6;
 const SCALE_MAX: f32 = 1.8;
 const AUTO_SCALE_MIN: f32 = 0.6;
@@ -222,11 +208,9 @@ pub(crate) struct Look {
     opacity: f32,
     pub(crate) radius: f32,
     pub(crate) row_h: f32,
-    panel_w: f32,
     animate: bool,
     pub(crate) shadow: bool,
     scrim: bool,
-    attack_friends: bool,
     #[cfg(feature = "audio")]
     ui_sounds: bool,
     #[cfg(feature = "audio")]
@@ -240,17 +224,17 @@ const OVERLAY_SCRIM: u32 = 0x59_00_00_00;
 impl Default for Look {
     fn default() -> Self {
         Look {
+            // Crimson on obsidian: red and black, the default this GUI ships
+            // with. Both stay switchable in Settings.
             accent: 0,
             surface: 0,
             scale: 0.86,
-            opacity: 0.95,
-            radius: 4.0,
-            row_h: 13.0,
-            panel_w: 106.0,
+            opacity: 0.97,
+            radius: 5.0,
+            row_h: 15.0,
             animate: true,
             shadow: false,
             scrim: true,
-            attack_friends: false,
             #[cfg(feature = "audio")]
             ui_sounds: false,
             #[cfg(feature = "audio")]
@@ -288,7 +272,7 @@ impl Look {
                 CfgRow::Toggle { name, field, .. } => {
                     map.insert(name.into(), (*field(&mut look)).into());
                 }
-                CfgRow::Profile | CfgRow::Accent | CfgRow::Surface | CfgRow::Scale => {}
+                CfgRow::Accent | CfgRow::Surface | CfgRow::Scale => {}
             }
         }
         serde_json::Value::Object(map).to_string()
@@ -339,7 +323,7 @@ impl Look {
                         *field(&mut look) = on;
                     }
                 }
-                CfgRow::Profile | CfgRow::Accent | CfgRow::Surface | CfgRow::Scale => {}
+                CfgRow::Accent | CfgRow::Surface | CfgRow::Scale => {}
             }
         }
         (look, scale.is_some())
@@ -438,6 +422,16 @@ impl Look {
     pub(crate) fn nest_hi(self) -> u32 {
         self.shade(0x18)
     }
+
+    /// The category badge behind a row's tag: the accent, deepened.
+    pub(crate) fn badge(self) -> u32 {
+        theme::darken(self.accent(), 0x60) | 0xFF00_0000
+    }
+
+    /// Filter chips and the search box, a shade above the window.
+    pub(crate) fn chip(self) -> u32 {
+        self.shade(0x0B)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -461,9 +455,8 @@ impl Panel {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Window {
-    Column(u8),
-    Search,
-    Config,
+    /// The one fixed window: every desktop page and its controls sit in it.
+    Main,
     Overlay,
     #[cfg(feature = "module_panel")]
     Grid,
@@ -473,12 +466,6 @@ enum Window {
 
 #[derive(Clone, Copy)]
 enum Drag {
-    #[cfg(not(feature = "module_panel"))]
-    Window {
-        window: Window,
-        dx: f32,
-        dy: f32,
-    },
     Slider {
         id: Control,
         handle: u8,
@@ -599,30 +586,57 @@ enum Keys {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Tab {
+enum Page {
     Modules,
     Config,
+    Keybinds,
+    Profiles,
+    About,
     #[cfg(lua_mods)]
-    Mods,
+    Store,
 }
 
-const TAB_MODULES: Key = Key::of("clickgui.tab.modules");
-const TAB_CONFIG: Key = Key::of("clickgui.tab.config");
+const TAB_MODULES: Key = Key::of("clickgui.nav.modules");
+const TAB_CONFIG: Key = Key::of("clickgui.nav.settings");
 #[cfg(lua_mods)]
-const TAB_MODS: Key = Key::of("clickgui.tab.mods");
+const TAB_MODS: Key = Key::of("clickgui.nav.store");
 
+/// The tab strip the touch layout keeps. The desktop sidebar reaches the
+/// other pages directly; on mobile the strip stays as it was.
 #[cfg(not(lua_mods))]
-const TABS: [(Tab, Key); 2] = [(Tab::Modules, TAB_MODULES), (Tab::Config, TAB_CONFIG)];
+const TABS: [(Page, Key); 2] = [(Page::Modules, TAB_MODULES), (Page::Config, TAB_CONFIG)];
 #[cfg(lua_mods)]
-const TABS: [(Tab, Key); 3] = [
-    (Tab::Modules, TAB_MODULES),
-    (Tab::Config, TAB_CONFIG),
-    (Tab::Mods, TAB_MODS),
+const TABS: [(Page, Key); 3] = [
+    (Page::Modules, TAB_MODULES),
+    (Page::Config, TAB_CONFIG),
+    (Page::Store, TAB_MODS),
 ];
 
 const TAB_PAD: f32 = 9.0;
 const STRIP_PAD: f32 = 2.0;
 const TAB_RADIUS: f32 = 3.5;
+
+/// The one fixed window everything sits in.
+const WIN_W_SHARE: f32 = 0.88;
+const WIN_H_SHARE: f32 = 0.84;
+const WIN_MIN_W: f32 = 330.0;
+const WIN_MIN_H: f32 = 220.0;
+/// Header strip height: logo, title, close button.
+const HEAD_H: f32 = if TOUCH { 26.0 } else { 21.0 };
+/// One sidebar nav row.
+const NAV_H: f32 = if TOUCH { 27.0 } else { 17.0 };
+const NAV_GAP: f32 = 3.0;
+const NAV_PAD: f32 = if TOUCH { 8.0 } else { 5.0 };
+const SIDEBAR_MIN: f32 = if TOUCH { 120.0 } else { 88.0 };
+const SIDEBAR_MAX: f32 = if TOUCH { 190.0 } else { 136.0 };
+const SIDEBAR_SHARE: f32 = 0.26;
+/// The toggle pill on a module row, a little bigger than the pill in the
+/// settings list.
+const ROW_PILL_W: f32 = if TOUCH { 26.0 } else { 21.0 };
+const ROW_PILL_H: f32 = if TOUCH { 14.0 } else { 11.0 };
+/// Filter chip row under the search box.
+const CHIP_H: f32 = if TOUCH { 24.0 } else { 14.0 };
+const CHIP_PAD: f32 = if TOUCH { 12.0 } else { 7.0 };
 
 #[derive(Clone, Copy)]
 pub(crate) struct Pane<'a> {
@@ -669,23 +683,25 @@ impl std::ops::DerefMut for Ui<'_> {
     }
 }
 
-const COLUMNS: usize = Category::ALL.len();
-
 pub struct ClickGuiState {
     look: Look,
-    tab: Tab,
-    panels: [Panel; COLUMNS],
-    order: Vec<u8>,
+    page: Page,
+    /// The window rect (x, y, w, h) in scaled units.
+    win: (f32, f32, f32, f32),
+    /// The main area rect inside the window, past the sidebar.
+    main: (f32, f32, f32, f32),
+    /// Scroll offset of whichever page is shown.
+    main_scroll: f32,
+    /// When the page changed, for the fade-in.
+    page_at: Option<f32>,
+    filter: Filter,
     expanded: Option<ModuleIx>,
     dropdown: Option<Control>,
-    profile_seen: Mode,
     lang_seen: u32,
     drag: Option<Drag>,
     focus: Focus,
     hits: Vec<Hit>,
     band: (f32, f32),
-    search: Panel,
-    config: Panel,
     field: TextBox,
     mouse_input: GuiInput,
     matches: Vec<ModuleIx>,
@@ -711,6 +727,12 @@ pub struct ClickGuiState {
     explore_h: Vec<f32>,
     selected: usize,
     match_top: usize,
+    /// The name box on the Profiles page.
+    profile_name: TextBox,
+    /// The last error the Profiles page wants shown, if any.
+    profile_note: Option<String>,
+    /// Set when a nav item wants another screen opened once drawing ends.
+    goto: Option<crate::gui::Screen>,
     scratch: String,
     owner: KeyOwner,
     overlay: Option<Overlay>,
@@ -718,8 +740,6 @@ pub struct ClickGuiState {
     tip: Option<(&'static str, f32, f32)>,
     tip_lines: Vec<(usize, usize)>,
     capture_rect: Option<(f32, f32, f32, f32)>,
-    placed: bool,
-    placed_vw: f32,
     applied: f32,
     scale_set: bool,
     saved: (Look, bool),
@@ -741,19 +761,19 @@ impl Default for ClickGuiState {
         ClickGuiState {
             look,
             saved: (look, scale_set),
-            tab: Tab::Modules,
-            panels: [Panel::at(0.0, 0.0); COLUMNS],
-            order: (0..COLUMNS as u8).collect(),
+            page: Page::Modules,
+            win: (0.0, 0.0, 0.0, 0.0),
+            main: (0.0, 0.0, 0.0, 0.0),
+            main_scroll: 0.0,
+            page_at: None,
+            filter: Filter::All,
             expanded: None,
             dropdown: None,
-            profile_seen: store().profile(),
             lang_seen: 0,
             drag: None,
             focus: Focus::None,
-            hits: Vec::with_capacity(COLUMNS + 5),
+            hits: Vec::with_capacity(16),
             band: (0.0, 0.0),
-            search: Panel::at(0.0, 0.0),
-            config: Panel::at(0.0, 0.0),
             field: TextBox::pinned(48, ""),
             mouse_input: GuiInput::default(),
             matches: Vec::with_capacity(module_count()),
@@ -779,6 +799,9 @@ impl Default for ClickGuiState {
             explore_h: Vec::new(),
             selected: 0,
             match_top: 0,
+            profile_name: TextBox::pinned(crate::modules::profiles::MAX_NAME * 2, ""),
+            profile_note: None,
+            goto: None,
             scratch: String::with_capacity(16),
             owner: KeyOwner::None,
             overlay: None,
@@ -786,8 +809,6 @@ impl Default for ClickGuiState {
             tip: None,
             tip_lines: Vec::with_capacity(4),
             capture_rect: None,
-            placed: false,
-            placed_vw: 0.0,
             applied: look.scale,
             scale_set,
             opened_at: None,
@@ -820,8 +841,6 @@ pub fn draw(p: &mut Painter, st: &mut ClickGuiState, ctx: &ScreenCtx) {
     st.sync_scripts();
     st.place(&mut ui);
     let s = st.applied;
-    st.tab_key(&ui);
-    st.profile_key(&ui);
     st.keyboard(&ui);
     st.pointer(&ui);
 
@@ -841,11 +860,6 @@ pub fn draw(p: &mut Painter, st: &mut ClickGuiState, ctx: &ScreenCtx) {
 
 pub(crate) fn text_y(top: f32, h: f32) -> f32 {
     (top + (h - TEXT_H) * 0.5).floor()
-}
-
-#[cfg(not(feature = "module_panel"))]
-fn profile_x(vw: f32) -> f32 {
-    (vw - GAP - PROFILE_W).floor()
 }
 
 const EPS: f32 = 1e-3;
@@ -884,11 +898,6 @@ impl ClickGuiState {
     fn contents(&mut self, p: &mut Painter, ui: &Ui) {
         self.tip = None;
         self.hits.clear();
-        let profile = store().profile();
-        if self.profile_seen != profile {
-            self.profile_seen = profile;
-            self.refresh_matches();
-        }
         let lang = crate::lang::epoch();
         if self.lang_seen != lang {
             self.lang_seen = lang;
@@ -901,30 +910,91 @@ impl ClickGuiState {
             #[cfg(lua_mods)]
             self.relabel_mod_editor();
         }
-        self.top_bar(p, ui);
-        match self.tab {
-            Tab::Modules => {
-                #[cfg(not(feature = "module_panel"))]
-                self.columns(p, ui);
-                #[cfg(feature = "module_panel")]
-                self.module_panel(p, ui);
-                self.overlay_window(p, ui);
-            }
-            Tab::Config => {
-                self.config_window(p, ui);
-                self.overlay_window(p, ui);
-            }
-            #[cfg(lua_mods)]
-            Tab::Mods => self.mods_window(p, ui),
-        }
-        #[cfg(not(feature = "module_panel"))]
-        self.profile_control(p, ui);
+
         #[cfg(feature = "module_panel")]
         {
+            self.top_bar(p, ui);
+            match self.page {
+                Page::Modules => {
+                    self.module_panel(p, ui);
+                    self.overlay_window(p, ui);
+                }
+                Page::Config => {
+                    self.config_window(p, ui);
+                    self.overlay_window(p, ui);
+                }
+                #[cfg(lua_mods)]
+                Page::Store => self.mods_window(p, ui),
+                // The touch layout has no sidebar; those pages are desktop
+                // nav items and are not reachable here.
+                Page::Keybinds | Page::Profiles | Page::About => {}
+            }
             let (x, y, w, h) = panel::tab_bar_rect(ui);
             self.record(Focus::Bar, x, y, w, h);
+            self.tooltip(p, ui);
+            return;
         }
-        self.tooltip(p, ui);
+
+        #[cfg(not(feature = "module_panel"))]
+        {
+            let look = self.look;
+            let (x, y, w, h) = self.win;
+            let pop = self.page_pop(ui.input.time);
+            p.rounded_rect(x, y, w, h, (look.radius * 1.75).max(6.0), look.panel());
+            self.record(Focus::On(Window::Main), x, y, w, h);
+            let active = self.focus == Focus::On(Window::Main) && self.drag.is_none();
+
+            self.header(p, ui, x, y, w, HEAD_H, active);
+            let sb = (w * SIDEBAR_SHARE).clamp(SIDEBAR_MIN, SIDEBAR_MAX).floor();
+            let sy = y + HEAD_H;
+            p.fill(x + sb, sy, 1.0, h - HEAD_H, look.nest());
+            self.sidebar(p, ui, x, sy, sb, h - HEAD_H, active);
+
+            let fade = 1.0 - 0.06 * (1.0 - pop);
+            let (mx, my, mw, mh) = self.main;
+            p.scaled_in(
+                fade,
+                mx,
+                my,
+                |p| {
+                    match self.page {
+                        Page::Modules => {
+                            self.page_modules(p, ui, active);
+                            self.overlay_window(p, ui);
+                        }
+                        Page::Config => {
+                            self.page_config(p, ui, active);
+                            self.overlay_window(p, ui);
+                        }
+                        Page::Keybinds => {
+                            self.page_keybinds(p, ui, active);
+                            self.overlay_window(p, ui);
+                        }
+                        Page::Profiles => {
+                            self.page_profiles(p, ui, active);
+                            self.overlay_window(p, ui);
+                        }
+                        Page::About => self.page_about(p, ui, active),
+                        #[cfg(lua_mods)]
+                        Page::Store => {
+                            self.mods_window(p, ui);
+                            self.overlay_window(p, ui);
+                        }
+                    }
+                },
+            );
+            self.tooltip(p, ui);
+        }
+    }
+
+    /// Content fade when the page changes; the window itself pops open.
+    fn page_pop(&mut self, now: f32) -> f32 {
+        if !self.look.animate {
+            return 1.0;
+        }
+        let at = *self.page_at.get_or_insert(now);
+        let t = ((now - at) / POP_SECS).clamp(0.0, 1.0);
+        POP_FROM + (1.0 - POP_FROM) * (1.0 - (1.0 - t).powi(3))
     }
 
     fn tooltip(&mut self, p: &mut Painter, ui: &Ui) {
@@ -991,16 +1061,16 @@ impl ClickGuiState {
         }
     }
 
-    /// Opens the GUI straight onto the script mods tab.
+    /// Opens the GUI straight onto the mod store page.
     pub fn open_to_mods(&mut self) {
         #[cfg(lua_mods)]
         {
-            self.tab = Tab::Mods;
+            self.page = Page::Store;
             self.mod_explore = false;
         }
         #[cfg(not(lua_mods))]
         {
-            self.tab = Tab::Modules;
+            self.page = Page::Modules;
         }
         self.opened();
     }
@@ -1014,7 +1084,7 @@ impl ClickGuiState {
             return true;
         }
         #[cfg(lua_mods)]
-        if self.tab == Tab::Mods && self.mod_explore {
+        if self.page == Page::Store && self.mod_explore {
             self.close_explore();
             return true;
         }
@@ -1060,18 +1130,25 @@ impl ClickGuiState {
             && self.number_alive(n.ctl)
         {
             Keys::Number
-        } else if self.tab == Tab::Modules {
+        } else if self.page == Page::Modules && self.filter_shows_search() {
             Keys::Search
         } else {
             Keys::Nothing
         }
     }
 
+    /// The search box lives on the Modules page only; the Profile page has
+    /// its own box, driven through the same field machinery.
+    fn filter_shows_search(&self) -> bool {
+        true
+    }
+
+    fn keys_searching(&self) -> bool {
+        matches!(self.keys(), Keys::Search)
+    }
+
     fn block_open(&self, id: ModuleIx) -> bool {
-        self.tab == Tab::Modules
-            && self.expanded == Some(id)
-            && store().allowed(id)
-            && !self.panels[module(id).category as usize].collapsed
+        self.page == Page::Modules && self.expanded == Some(id) && store().allowed(id)
     }
 
     fn field_alive(&self, slot: u16) -> bool {
@@ -1089,13 +1166,14 @@ impl ClickGuiState {
     fn number_alive(&self, ctl: Control) -> bool {
         match ctl {
             Control::Setting(slot) => self.field_alive(slot),
-            Control::Config(_) => self.tab == Tab::Config,
+            Control::Config(_) => self.page == Page::Config,
             _ => false,
         }
     }
 
     pub fn opened(&mut self) {
         self.opened_at = None;
+        self.page_at = None;
         self.close = false;
         self.field.clear();
         self.field.focused = true;
@@ -1111,6 +1189,12 @@ impl ClickGuiState {
         std::mem::take(&mut self.close)
     }
 
+    /// A navigation the sidebar asked for once drawing is done: the HUD
+    /// editor opens as its own screen, not a page in here.
+    pub fn take_goto(&mut self) -> Option<crate::gui::Screen> {
+        self.goto.take()
+    }
+
     fn pop(&mut self, now: f32) -> f32 {
         let at = *self.opened_at.get_or_insert(now);
         if !self.look.animate {
@@ -1121,52 +1205,22 @@ impl ClickGuiState {
     }
 
     fn place(&mut self, ui: &mut Ui) {
-        let top = GAP + TOP_H + GAP;
-        if !self.placed {
-            self.placed = true;
-            let n = self.panels.len() as f32 + 1.0;
-            #[cfg(not(feature = "module_panel"))]
-            let need = n * (self.look.panel_w + GAP) + GAP;
-            #[cfg(feature = "module_panel")]
-            let need = panel::MIN_W + 2.0 * GAP;
-            if !self.scale_set && need > ui.vw {
-                let was = self.look.scale;
-                self.look.scale = (was * ui.vw / need).clamp(AUTO_SCALE_MIN, was);
-                let ratio = was / self.look.scale;
-                ui.vw *= ratio;
-                ui.vh *= ratio;
-                ui.mouse = ui.mouse.map(|m| m * ratio);
-                self.applied = self.look.scale;
-            }
-            let step = (self.look.panel_w + GAP).min(((ui.vw - 2.0 * GAP) / n).max(24.0));
-            for (i, panel) in self.panels.iter_mut().enumerate() {
-                panel.x = (GAP + i as f32 * step).floor();
-                panel.y = top;
-            }
-            self.search.x = (GAP + self.panels.len() as f32 * step).floor();
-            self.search.y = top;
-            self.config.x = ((ui.vw - CONFIG_W) * 0.5).floor();
-            self.config.y = top;
-            self.placed_vw = ui.vw;
+        #[cfg(not(feature = "module_panel"))]
+        {
+            let w = (ui.vw * WIN_W_SHARE).clamp(WIN_MIN_W, (ui.vw - 8.0).max(WIN_MIN_W)).floor();
+            let h = (ui.vh * WIN_H_SHARE)
+                .clamp(WIN_MIN_H, (ui.vh - 8.0).max(WIN_MIN_H))
+                .floor();
+            let x = ((ui.vw - w) * 0.5).floor().max(2.0);
+            let y = ((ui.vh - h) * 0.5).floor().max(2.0);
+            self.win = (x, y, w, h);
+            let sb = (w * SIDEBAR_SHARE).clamp(SIDEBAR_MIN, SIDEBAR_MAX).floor();
+            self.main = (x + sb + 1.0, y + HEAD_H, w - sb - 1.0, h - HEAD_H);
         }
-
-        let shift = ((ui.vw - self.placed_vw) * 0.5).trunc();
-        if shift != 0.0 {
-            self.placed_vw += shift * 2.0;
-            self.config.x += shift;
-            self.overlay_win.x += shift;
-        }
-
-        let (w, right) = (self.look.panel_w, (ui.vw - 24.0).floor());
-        let overlay_w = self.overlay_w();
-        let bottom = (ui.vh - HEADER_H).max(0.0).floor();
-        for (panel, pw) in self.panels.iter_mut().map(|p| (p, w)).chain([
-            (&mut self.search, w),
-            (&mut self.config, CONFIG_W),
-            (&mut self.overlay_win, overlay_w),
-        ]) {
-            panel.x = panel.x.clamp((GAP - pw + 24.0).min(right), right);
-            panel.y = panel.y.clamp(0.0, bottom);
+        #[cfg(feature = "module_panel")]
+        {
+            self.win = (2.0, 2.0, (ui.vw - 4.0).max(24.0), (ui.vh - 4.0).max(24.0));
+            self.main = panel::frame(ui);
         }
     }
 
@@ -1174,19 +1228,8 @@ impl ClickGuiState {
         if !ui.input.left_down {
             self.drag = None;
         }
-        match self.drag {
-            #[cfg(not(feature = "module_panel"))]
-            Some(Drag::Window { window, dx, dy }) => {
-                if let Some(m) = ui.mouse() {
-                    let p = self.window_mut(window);
-                    p.x = (m.x - dx).round();
-                    p.y = (m.y - dy).round();
-                }
-                self.focus = Focus::On(window);
-                return;
-            }
-            Some(Drag::Slider { .. }) => return,
-            None => {}
+        if matches!(self.drag, Some(Drag::Slider { .. })) {
+            return;
         }
 
         let found = self
@@ -1202,13 +1245,6 @@ impl ClickGuiState {
         #[cfg(feature = "audio")]
         if press && self.look.ui_sounds && self.focus != Focus::None {
             crate::gui::widgets::play_click();
-        }
-        if press
-            && let Focus::On(Window::Column(pi)) = self.focus
-            && let Some(i) = self.order.iter().position(|&o| o == pi)
-        {
-            let v = self.order.remove(i);
-            self.order.push(v);
         }
         if press
             && matches!(self.overlay, Some(Overlay::Editor(_)))
@@ -1238,36 +1274,32 @@ impl ClickGuiState {
         match focus {
             Focus::None => false,
             Focus::Bar => true,
-            Focus::On(Window::Column(_) | Window::Search) => self.tab == Tab::Modules,
             #[cfg(feature = "module_panel")]
-            Focus::On(Window::Grid | Window::Sheet) => self.tab == Tab::Modules,
-            Focus::On(Window::Config) => self.config_tab(),
-            Focus::On(Window::Overlay) => {
-                self.overlay.is_some() && matches!(self.tab, Tab::Modules | Tab::Config)
-            }
+            Focus::On(Window::Grid | Window::Sheet) => self.page == Page::Modules,
+            Focus::On(Window::Main) => true,
+            Focus::On(Window::Overlay) => self.overlay.is_some(),
         }
-    }
-
-    fn config_tab(&self) -> bool {
-        #[cfg(lua_mods)]
-        if self.tab == Tab::Mods {
-            return true;
-        }
-        self.tab == Tab::Config
     }
 
     fn record(&mut self, focus: Focus, x: f32, y: f32, w: f32, h: f32) {
         self.hits.push(Hit { focus, x, y, w, h });
     }
 
-    fn window_mut(&mut self, window: Window) -> &mut Panel {
+    fn scroll_of(&self, window: Window) -> f32 {
         match window {
-            Window::Column(i) => &mut self.panels[i as usize],
-            Window::Search => &mut self.search,
-            Window::Config => &mut self.config,
-            Window::Overlay => &mut self.overlay_win,
+            Window::Overlay => self.overlay_win.scroll,
             #[cfg(feature = "module_panel")]
-            Window::Grid | Window::Sheet => self.modules.view(window),
+            Window::Grid | Window::Sheet => self.modules.view_scroll(window),
+            Window::Main => self.main_scroll,
+        }
+    }
+
+    fn set_scroll_of(&mut self, window: Window, v: f32) {
+        match window {
+            Window::Overlay => self.overlay_win.scroll = v,
+            #[cfg(feature = "module_panel")]
+            Window::Grid | Window::Sheet => self.modules.set_view_scroll(window, v),
+            Window::Main => self.main_scroll = v,
         }
     }
 
@@ -1543,176 +1575,153 @@ impl ClickGuiState {
         }
     }
 
-    fn top_bar(&mut self, p: &mut Painter, ui: &Ui) {
-        let active = self.focus == Focus::Bar && self.drag.is_none();
-        #[cfg(not(feature = "module_panel"))]
-        let y = GAP;
-        self.band = (0.0, ui.vh);
-
-        #[cfg(not(feature = "module_panel"))]
-        {
-            let look = self.look;
-            let hovered = active && ui.hovering(GAP, y, BUTTON_W, BUTTON_H);
-            p.rounded_rect(
-                GAP,
-                y,
-                BUTTON_W,
-                BUTTON_H,
-                TAB_RADIUS,
-                if hovered {
-                    look.accent()
-                } else {
-                    look.header()
-                },
-            );
-            let label = crate::lang::tr!("clickgui.reset_layout");
-            let tw = p.atlas.font.width_str(label);
-            p.text_plain(
-                label,
-                GAP + ((BUTTON_W - tw) * 0.5).floor(),
-                text_y(y, BUTTON_H),
-                if hovered { theme::TEXT_ON } else { look.text() },
-                look.shadow,
-            );
-            if hovered && ui.input.left_click {
-                self.reset_layout();
-            }
+    /// The strip over the whole window: torch mark, the title, close button.
+    #[cfg(not(feature = "module_panel"))]
+    fn header(&mut self, p: &mut Painter, ui: &Ui, x: f32, y: f32, w: f32, h: f32, active: bool) {
+        let look = self.look;
+        p.rounded_rect_corners(
+            x,
+            y,
+            w,
+            h,
+            (look.radius * 1.75).max(6.0),
+            painter::CORNERS_TOP,
+            look.header(),
+        );
+        let iy = (y + (h - 8.0) * 0.5).floor();
+        theme::icon(p, theme::Icon::Logo, x + 9.0, iy, look.accent());
+        p.text_plain(
+            "TORCH",
+            x + 21.0,
+            text_y(y, h),
+            look.text_title(),
+            look.shadow,
+        );
+        let cw = 16.0;
+        let cx = (x + w - cw - 6.0).floor();
+        let over = active && ui.hovering(cx, y, cw, h);
+        if over {
+            p.rounded_rect(cx - 1.0, y + 3.0, cw + 2.0, h - 6.0, 4.0, look.row_hover());
         }
-
-        #[cfg(feature = "module_panel")]
-        self.tab_bar(p, ui, active);
-        #[cfg(not(feature = "module_panel"))]
-        self.tab_strip(p, ui, y, active);
+        let c = if over { look.accent() } else { look.text_dim() };
+        theme::icon(p, theme::Icon::Close, cx + 4.0, iy, c);
+        if over && ui.input.left_click {
+            self.close = true;
+        }
     }
 
+    /// The left column: page nav, then the module count at the bottom.
     #[cfg(not(feature = "module_panel"))]
-    fn tab_strip(&mut self, p: &mut Painter, ui: &Ui, y: f32, active: bool) {
+    fn sidebar(&mut self, p: &mut Painter, ui: &Ui, x: f32, y: f32, w: f32, h: f32, active: bool) {
         let look = self.look;
-        let widths =
-            TABS.map(|(_, name)| (p.atlas.font.width_str(name.get()) + 2.0 * TAB_PAD).floor());
-        let strip_w = widths.iter().sum::<f32>() + 2.0 * STRIP_PAD;
-        let sx = ((ui.vw - strip_w) * 0.5).floor();
-        p.rounded_rect(sx, y, strip_w, BUTTON_H, TAB_RADIUS, look.header());
+        let items: [(Page, theme::Icon, Key, bool); 6] = [
+            (Page::Modules, theme::Icon::Modules, TAB_MODULES, false),
+            (Page::Keybinds, theme::Icon::Key, Key::of("clickgui.nav.keybinds"), false),
+            (Page::Profiles, theme::Icon::Person, Key::of("clickgui.nav.profiles"), false),
+            (Page::Config, theme::Icon::Gear, TAB_CONFIG, false),
+            (Page::About, theme::Icon::Info, Key::of("clickgui.nav.about"), false),
+            #[cfg(lua_mods)]
+            (Page::Store, theme::Icon::Hud, TAB_MODS, false),
+        ];
+        #[cfg(not(lua_mods))]
+        let items: [(Page, theme::Icon, Key, bool); 5] = items;
 
-        let mut tx = sx + STRIP_PAD;
-        for (i, (tab, name)) in TABS.into_iter().enumerate() {
-            let tw = widths[i];
-            let on = self.tab == tab;
-            let over = active && ui.hovering(tx, y + 1.0, tw, BUTTON_H - 2.0);
-            if on || over {
-                p.rounded_rect(
-                    tx,
-                    y + 1.0,
-                    tw,
-                    BUTTON_H - 2.0,
-                    TAB_RADIUS - 1.0,
-                    if on { look.accent() } else { look.row_hover() },
-                );
+        let inner = w - 2.0 * NAV_PAD;
+        let mut ny = y + 7.0;
+        for (page, icon, label, _) in items {
+            let on = self.page == page;
+            let over = active && ui.hovering(x + NAV_PAD, ny, inner, NAV_H);
+            if on {
+                p.rounded_rect(x + NAV_PAD, ny, inner, NAV_H, 5.0, look.accent());
+            } else if over {
+                p.rounded_rect(x + NAV_PAD, ny, inner, NAV_H, 5.0, look.row_hover());
             }
+            let ink = if on {
+                theme::TEXT_ON
+            } else if over {
+                look.text()
+            } else {
+                look.text_dim()
+            };
+            theme::icon(p, icon, x + NAV_PAD + 5.0, ny + (NAV_H - 8.0) * 0.5, ink);
+            let name = label.get();
             p.text_plain(
-                name.get(),
-                (tx + TAB_PAD).floor(),
-                text_y(y, BUTTON_H),
-                if on { theme::TEXT_ON } else { look.text() },
+                name,
+                x + NAV_PAD + 18.0,
+                text_y(ny, NAV_H),
+                ink,
                 look.shadow,
             );
             if over && ui.input.left_click {
-                self.set_tab(tab);
+                self.set_page(page);
             }
-            tx += tw;
+            ny += NAV_H + NAV_GAP;
         }
-    }
 
-    #[cfg(not(feature = "module_panel"))]
-    fn profile_control(&mut self, p: &mut Painter, ui: &Ui) {
-        let active = self.focus == Focus::Bar && self.drag.is_none();
-        let x = profile_x(ui.vw);
-        self.band = (0.0, ui.vh);
-        if !active && ui.input.left_click {
-            self.dropdown = self.dropdown.filter(|d| *d != Control::BarProfile);
+        // The HUD editor nav item opens its own screen rather than a page.
+        {
+            let over = active && ui.hovering(x + NAV_PAD, ny, inner, NAV_H);
+            if over {
+                p.rounded_rect(x + NAV_PAD, ny, inner, NAV_H, 5.0, look.row_hover());
+            }
+            let ink = if over { look.text() } else { look.text_dim() };
+            theme::icon(p, theme::Icon::Hud, x + NAV_PAD + 5.0, ny + (NAV_H - 8.0) * 0.5, ink);
+            p.text_plain(
+                crate::lang::tr!("clickgui.nav.hud"),
+                x + NAV_PAD + 18.0,
+                text_y(ny, NAV_H),
+                ink,
+                look.shadow,
+            );
+            if over && ui.input.left_click {
+                #[cfg(feature = "hud_editor")]
+                {
+                    self.close = true;
+                    self.goto = Some(crate::gui::Screen::HudEditor);
+                }
+            }
+            ny += NAV_H + NAV_GAP;
         }
-        let hovered = self.hint(ui, x, GAP, PROFILE_W, CHOICE_H, active);
-        let now = store().profile();
-        let picked = self.choice(
-            p,
-            ui,
-            x,
-            GAP,
-            PROFILE_W,
-            crate::lang::tr!("clickgui.profile"),
-            now as u8,
-            &Mode::NAMES,
-            &Mode::KEYS,
-            Control::BarProfile,
-            active,
+
+        // Divider and the module count pinned to the bottom.
+        let line = (y + h - 15.0).floor();
+        p.fill(x + NAV_PAD, line, inner, 1.0, look.nest_hi());
+        let n = module_count();
+        let count = trf!("clickgui.count", n);
+        p.text_plain(
+            &count,
+            x + NAV_PAD,
+            line + 4.0,
+            look.text_dim(),
+            look.shadow,
         );
-        if picked != now as u8 {
-            store().set_profile(Mode::ALL[picked as usize]);
-        }
-        if hovered
-            && self.dropdown != Some(Control::BarProfile)
-            && let Some(cursor) = ui.mouse()
-        {
-            self.tip = Some((PROFILE_TIP.get(), cursor.x, cursor.y));
-        }
-        self.record(Focus::Bar, 0.0, 0.0, ui.vw, GAP + TOP_H);
-        if self.dropdown == Some(Control::BarProfile) {
-            let h = CHOICE_H + options_h(Mode::ALL.len());
-            self.record(Focus::Bar, x, GAP, PROFILE_W, h);
-        }
     }
 
-    fn profile_key(&self, ui: &Ui) {
-        if matches!(self.keys(), Keys::Capture(_)) {
+    fn set_page(&mut self, page: Page) {
+        if self.page == page {
             return;
         }
-        #[cfg(lua_mods)]
-        if self.keys() == Keys::ModEditor {
-            return;
-        }
-        let step = ui.input.profile_up as i8 - ui.input.profile_down as i8;
-        if step != 0 {
-            store().set_profile(store().profile().step(step));
-        }
-    }
-
-    fn tab_key(&mut self, ui: &Ui) {
-        if !ui.input.tab || matches!(self.keys(), Keys::Capture(_)) {
-            return;
-        }
-        #[cfg(lua_mods)]
-        if self.keys() == Keys::ModEditor {
-            return;
-        }
-        let here = TABS.iter().position(|(t, _)| *t == self.tab).unwrap_or(0);
-        let step = if ui.input.shift { TABS.len() - 1 } else { 1 };
-        self.set_tab(TABS[(here + step) % TABS.len()].0);
-    }
-
-    fn set_tab(&mut self, tab: Tab) {
-        self.tab = tab;
-        self.dropdown = None;
-    }
-
-    #[cfg(not(feature = "module_panel"))]
-    fn reset_layout(&mut self) {
-        for panel in self
-            .panels
-            .iter_mut()
-            .chain([&mut self.search, &mut self.config])
-        {
-            panel.collapsed = false;
-            panel.scroll = 0.0;
-        }
-        self.order.clear();
-        self.order.extend(0..COLUMNS as u8);
-        if matches!(self.overlay, Some(Overlay::Editor(_))) {
-            self.overlay = None;
-        }
+        self.page = page;
+        self.page_at = None;
+        self.main_scroll = 0.0;
         self.expanded = None;
         self.dropdown = None;
-        self.drag = None;
-        self.placed = false;
+        self.owner = KeyOwner::None;
+        self.field.clear();
+        self.field.focused = false;
+        self.matches.clear();
+        self.selected = 0;
+        self.match_top = 0;
+        self.profile_note = None;
+        #[cfg(feature = "module_panel")]
+        self.close_sheet();
+    }
+
+    #[cfg(feature = "module_panel")]
+    fn top_bar(&mut self, p: &mut Painter, ui: &Ui) {
+        let active = self.focus == Focus::Bar && self.drag.is_none();
+        self.band = (0.0, ui.vh);
+        self.tab_bar(p, ui, active);
     }
 
     #[cfg(not(feature = "module_panel"))]
@@ -1754,19 +1763,8 @@ impl ClickGuiState {
             !collapsed,
             look.text_dim(),
         );
-        if active && ui.hovering(x, y, w, HEADER_H) {
-            if ui.input.right_click {
-                self.window_mut(window).collapsed = !collapsed;
-            } else if ui.input.left_click
-                && let Some(m) = ui.mouse()
-            {
-                self.drag = Some(Drag::Window {
-                    window,
-                    dx: m.x - x,
-                    dy: m.y - y,
-                });
-            }
-        }
+        // Overlays sit centered; the fixed window is not dragged anywhere.
+        let _ = (active, window);
     }
 
     fn scroll(
@@ -1779,12 +1777,13 @@ impl ClickGuiState {
     ) -> f32 {
         let limit = (content_h - view_h).max(0.0).floor();
         let step = 3.0 * self.look.row_h;
-        let panel = self.window_mut(window);
+        let mut at = self.scroll_of(window);
         if active && ui.input.scroll != 0.0 && limit > 0.0 {
-            panel.scroll -= ui.input.scroll * step;
+            at -= ui.input.scroll * step;
         }
-        panel.scroll = panel.scroll.clamp(0.0, limit);
-        panel.scroll
+        at = at.clamp(0.0, limit);
+        self.set_scroll_of(window, at);
+        at
     }
 
     fn outlined(&self) -> Option<ModuleIx> {
@@ -1793,6 +1792,14 @@ impl ClickGuiState {
 
     pub(crate) fn look(&self) -> Look {
         self.look
+    }
+
+    /// Expands one module's settings under its row; a second click closes.
+    pub(crate) fn toggle_settings(&mut self, id: ModuleIx) {
+        self.expanded = (self.expanded != Some(id)).then_some(id);
+        self.dropdown = None;
+        self.owner.drop_field();
+        self.release_slots(|s| module(id).slots().contains(&(s as usize)));
     }
 
     fn dragging_scale(&self) -> bool {
@@ -2426,10 +2433,6 @@ impl ClickGuiState {
 
     fn cfg_row_h(&self, row: CfgRow) -> f32 {
         match row {
-            CfgRow::Profile if self.dropdown == Some(Control::Config(Cfg::Profile)) => {
-                ENUM_H + options_h(Mode::ALL.len())
-            }
-            CfgRow::Profile => ENUM_H,
             CfgRow::Accent | CfgRow::Surface => SWATCH_H,
             CfgRow::Scale | CfgRow::Slider { .. } => SLIDER_H,
             CfgRow::Toggle { .. } => TOGGLE_H,
@@ -2444,6 +2447,10 @@ impl ClickGuiState {
             .sum::<f32>()
     }
 
+    /// The Settings page and the mod store share this shell: a pinned
+    /// heading, then rows that scroll under a fixed clip. Returns
+    /// (x, top, w, view_h, scroll); the caller clips at (x, top, w, view_h)
+    /// and bakes `scroll` into row positions.
     #[allow(clippy::too_many_arguments, reason = "one window, flat arguments")]
     fn config_shell(
         &mut self,
@@ -2457,28 +2464,15 @@ impl ClickGuiState {
         #[cfg(not(feature = "module_panel"))]
         {
             let look = self.look;
-            let Panel {
-                x, y, collapsed, ..
-            } = self.config;
-            let w = w.min(ui.vw - 2.0 * GAP).max(CONFIG_W);
-            let x = if w > CONFIG_W {
-                (x + (CONFIG_W - w) * 0.5)
-                    .clamp(GAP, (ui.vw - w - GAP).max(GAP))
-                    .floor()
-            } else {
-                x
-            };
-            let content_h = if collapsed { 0.0 } else { content_h };
-            let view_h = self.fit(content_h, y, ui.vh);
-            let scroll = self.scroll(Window::Config, ui, active, content_h, view_h);
-
-            p.rounded_rect(x, y, w, HEADER_H + view_h, look.radius, look.panel());
-            self.record(Focus::On(Window::Config), x, y, w, HEADER_H + view_h);
-            self.title_bar(p, ui, Window::Config, x, y, w, title, collapsed, active);
-            if collapsed {
-                return None;
-            }
-            Some((x, y + HEADER_H, w, view_h, scroll))
+            let (x0, y0, full_w, full_h) = self.main;
+            let w = w.min(full_w - 4.0).max(24.0);
+            let x = x0 + ((full_w - w) * 0.5).floor();
+            let view_h = content_h.min(full_h - 4.0).max(0.0);
+            let scroll = self.scroll(Window::Main, ui, active, content_h, view_h);
+            self.band = (y0, y0 + full_h);
+            p.text_plain(title, x + 2.0, y0 + 4.0, look.text_title(), look.shadow);
+            let top = y0 + 15.0;
+            Some((x, top, w, view_h, scroll))
         }
         #[cfg(feature = "module_panel")]
         {
@@ -2489,7 +2483,7 @@ impl ClickGuiState {
 
     fn config_window(&mut self, p: &mut Painter, ui: &Ui) {
         let look = self.look;
-        let active = self.focus == Focus::On(Window::Config) && self.drag.is_none();
+        let active = self.focus == Focus::On(Window::Main) && self.drag.is_none();
         let content_h = self.config_content_h();
         let Some((x, top, cw, view_h, scroll)) =
             self.config_shell(p, ui, TAB_CONFIG.get(), content_h, active, CONFIG_W)
@@ -2510,25 +2504,6 @@ impl ClickGuiState {
                 continue;
             }
             match row {
-                CfgRow::Profile => {
-                    let profile = store().profile();
-                    let picked = self.choice(
-                        p,
-                        ui,
-                        ix,
-                        cy,
-                        iw,
-                        crate::lang::tr!("clickgui.profile"),
-                        profile as u8,
-                        &Mode::NAMES,
-                        &Mode::KEYS,
-                        Control::Config(Cfg::Profile),
-                        active,
-                    );
-                    if picked != profile as u8 {
-                        store().set_profile(Mode::ALL[picked as usize]);
-                    }
-                }
                 CfgRow::Accent => {
                     let name = crate::lang::tr!("clickgui.config.accent");
                     self.look.accent =
@@ -2639,7 +2614,6 @@ impl ClickGuiState {
         if self.revert(p, ui, rx, cy + 1.0, self.scale_set, active) {
             self.look.scale = Look::default().scale;
             self.scale_set = false;
-            self.placed = false;
         }
     }
 
@@ -3522,6 +3496,24 @@ pub(crate) fn search_field(
     p.pop_clip(guard);
 }
 
+/// The toggle on a module row: bigger than the settings-list pill so it reads
+/// at a glance, red when on.
+#[cfg(not(feature = "module_panel"))]
+fn row_pill(p: &mut Painter, look: Look, x: f32, y: f32, on: bool) {
+    let r = ROW_PILL_H * 0.5;
+    let track = if on { look.accent() } else { look.track() };
+    p.rounded_rect(x, y, ROW_PILL_W, ROW_PILL_H, r, track);
+    let kd = 7.0;
+    let ky = y + (ROW_PILL_H - kd) * 0.5;
+    let kx = if on {
+        x + ROW_PILL_W - kd - 2.0
+    } else {
+        x + 2.0
+    };
+    p.rounded_rect(kx, ky, kd, kd, kd * 0.5, theme::KNOB);
+}
+
+#[cfg(not(feature = "module_panel"))]
 fn pill(p: &mut Painter, look: Look, x: f32, y: f32, on: bool) {
     let (w, h) = (PILL_W, PILL_H);
     p.rounded_rect(

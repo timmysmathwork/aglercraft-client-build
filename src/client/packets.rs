@@ -40,8 +40,6 @@ pub(crate) fn handle_packet(
 ) {
     #[cfg(lua_mods)]
     crate::modules::script::packet(packet);
-    crate::modules::new_chunks::packet(world, packet);
-    crate::modules::coord_logger::packet(shared, packet);
     #[cfg(lua_mods)]
     if let ClientboundGamePacket::TagQuery(p) = packet {
         crate::modules::script::tag_query(p);
@@ -175,7 +173,6 @@ pub(crate) fn handle_packet(
     maps(shared, packet);
     session_state(world, shared, packet);
     level_lifecycle(world, shared, packet);
-    crate::modules::gamemode_notifier::packet(shared, packet);
     crate::client::tablist::packet(shared, packet);
     crate::client::bossbar::packet(shared, packet);
     crate::client::sky_flash::packet(shared, packet);

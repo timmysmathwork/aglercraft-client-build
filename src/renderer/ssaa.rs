@@ -108,7 +108,6 @@ fn apply_ssaa(
     #[cfg(not(feature = "render_scale"))]
     let user_scale = 1.0;
     let scale = render_scale(antialiasing, user_scale, window.scale_factor());
-    let scale = crate::modules::extras::fps_adaptive_scale(scale, time.delta_secs() * 1000.0);
     let blur = state.menu_blur_wanted();
     if menu_blur.0 != blur {
         menu_blur.0 = blur;

@@ -207,6 +207,21 @@ impl BitList {
         }
     }
 
+    /// Restores every row to its default on/color state, ready for another
+    /// profile's list state to be applied over it.
+    pub fn reset_defaults(&self) {
+        let t = self.table();
+        for (row, def) in t.rows.iter().zip(&t.defaults) {
+            row.store(*def, Relaxed);
+        }
+        // Forget picker selections and group toggles along with the rows.
+        self.selected.store(u64::MAX, Relaxed);
+        for g in &self.group_on {
+            g.store(u64::MAX, Relaxed);
+        }
+        self.generation.fetch_add(1, Relaxed);
+    }
+
     pub fn count(&self) -> usize {
         self.table().labels.len()
     }

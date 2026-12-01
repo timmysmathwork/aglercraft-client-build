@@ -104,12 +104,6 @@ const PANELS: &[Panel] = &[
         draw: super::extras::draw_item_counter,
     },
     Panel {
-        module: Id::ItemDurability,
-        def: ModPanel { key: "mod:builtin.extras/durability", label: "", w: 96.0, h: 26.0, anchor: Anchor::Bottom, offset: Vec2::new(60.0, -60.0) },
-        label: Key::of("modmsg.hud_panel.durability"),
-        draw: super::extras::draw_item_durability,
-    },
-    Panel {
         module: Id::Minimap,
         def: ModPanel { key: "mod:builtin.minimap/map", label: "", w: 128.0, h: 128.0, anchor: Anchor::TopLeft, offset: Vec2::new(2.0, 2.0) },
         label: Key::of("modmsg.hud_panel.minimap"),

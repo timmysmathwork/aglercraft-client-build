@@ -10,13 +10,30 @@ use crate::gui::keybinds::Bound;
 use crate::platform::storage;
 
 pub fn load(s: &Store) {
-    let Some(text) = storage::MODULES.load() else {
+    // Named profiles come first: while configs.json holds at least one, it is
+    // the source of truth and modules.json is only its live mirror.
+    if super::profiles::load_active(s) {
         return;
-    };
-    let Ok(Json::Object(root)) = serde_json::from_str::<Json>(&text) else {
-        return;
-    };
+    }
+    let text = storage::MODULES.load();
+    if let Some(text) = text.as_deref() {
+        apply(s, text);
+    }
+    // Whatever the legacy file (or the defaults) produced becomes the profile
+    // every installation starts with, so the Profiles screen is never empty.
+    super::profiles::seed_default(&document(s));
+}
 
+/// Replays one saved document (a modules.json body, or a profile snapshot)
+/// over the store. Invalid values fall back to their defaults on the way in.
+pub(super) fn apply(s: &Store, text: &str) {
+    let Ok(Json::Object(root)) = serde_json::from_str::<Json>(text) else {
+        return;
+    };
+    apply_root(s, &root);
+}
+
+fn apply_root(s: &Store, root: &Map<String, Json>) {
     if let Some(name) = root.get("profile").and_then(Json::as_str)
         && let Some(i) = Mode::NAMES.iter().position(|n| *n == name)
     {
@@ -37,7 +54,7 @@ pub fn load(s: &Store) {
     }
 
     for l in list::ALL {
-        load_list(l, &root);
+        load_list(l, root);
     }
 
     if let Some(f) = root.get("favorites").and_then(Json::as_array) {
@@ -205,11 +222,14 @@ pub fn flush_changed(s: &Store) {
     let known = last.get_or_insert_with(|| storage::MODULES.load().unwrap_or_default());
     if *known != text {
         storage::MODULES.store(&text);
-        *known = text;
+        *known = text.clone();
     }
+    drop(last);
+    // The active profile tracks the live document so it never goes stale.
+    super::profiles::on_flush(&text);
 }
 
-fn document(s: &Store) -> String {
+pub(super) fn document(s: &Store) -> String {
     let mut mods = Map::new();
     for m in &MODULES {
         mods.insert(m.name.to_string(), module_json(s, m.id, by_name(m)));

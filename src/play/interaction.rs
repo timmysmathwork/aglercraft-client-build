@@ -209,10 +209,7 @@ pub fn handle_interaction(bot: &Client, shared: &SharedMutex) {
 
 
 
-    crate::modules::new_chunks::tick(shared);
     crate::modules::combat_hud::tick(bot);
-    crate::modules::coord_logger::tick();
-    crate::modules::gamemode_notifier::tick(bot);
 
 
 

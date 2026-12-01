@@ -7,7 +7,19 @@ pub struct Accent {
     pub hi: u32,
 }
 
+/// Crimson leads: red on black is this GUI's default look. The rest stay as
+/// choices in Settings.
 pub static ACCENTS: &[Accent] = &[
+    Accent {
+        name: Key::of("clickgui.accent.crimson"),
+        base: 0xE2_3D_3D,
+        hi: 0xF2_5A_5A,
+    },
+    Accent {
+        name: Key::of("clickgui.accent.rose"),
+        base: 0xDB_57_75,
+        hi: 0xF2_70_8C,
+    },
     Accent {
         name: Key::of("clickgui.accent.emerald"),
         base: 0x2F_A8_78,
@@ -22,11 +34,6 @@ pub static ACCENTS: &[Accent] = &[
         name: Key::of("clickgui.accent.amber"),
         base: 0xD9_A2_38,
         hi: 0xF2_BA_52,
-    },
-    Accent {
-        name: Key::of("clickgui.accent.rose"),
-        base: 0xDB_57_75,
-        hi: 0xF2_70_8C,
     },
     Accent {
         name: Key::of("clickgui.accent.violet"),
@@ -46,7 +53,13 @@ pub struct Surface {
     pub light: bool,
 }
 
+/// Obsidian leads: the near-black window the reference design uses.
 pub static SURFACES: &[Surface] = &[
+    Surface {
+        name: Key::of("clickgui.surface.obsidian"),
+        base: 0x14_16_1C,
+        light: false,
+    },
     Surface {
         name: Key::of("clickgui.surface.ink"),
         base: 0x0E_0E_0E,
@@ -113,21 +126,22 @@ pub const fn darken(rgb: u32, amount: u32) -> u32 {
     out
 }
 
-pub const ROW: u32 = 0x00_00_00_00;
-pub const ROW_HOVER: u32 = 0x22_FF_FF_FF;
-pub const TRACK: u32 = 0xFF_33_33_33;
-pub const KNOB: u32 = 0xFF_F2_F2_F2;
+/// Idle rows: a light veil over whatever sits behind them.
+pub const ROW_HOVER: u32 = 0x1E_FF_FF_FF;
+/// The off toggle track, a slate gray rather than pure black.
+pub const TRACK: u32 = 0xFF_3A_3F_4B;
+pub const KNOB: u32 = 0xFF_F4_F4_F6;
 
-pub const TEXT_TITLE: u32 = 0xFF_FF_FF;
-pub const TEXT: u32 = 0xC0_C0_C0;
-pub const TEXT_DIM: u32 = 0x77_77_77;
+pub const TEXT_TITLE: u32 = 0xF4_F6_FA;
+pub const TEXT: u32 = 0xE8_EA_F0;
+pub const TEXT_DIM: u32 = 0x9A_A0_AC;
 pub const TEXT_TITLE_L: u32 = 0x14_14_16;
-pub const TEXT_L: u32 = 0x36_36_3A;
-pub const TEXT_DIM_L: u32 = 0x86_86_8C;
+pub const TEXT_L: u32 = 0x2A_2C_32;
+pub const TEXT_DIM_L: u32 = 0x7A_7E_88;
 
-pub const ROW_HOVER_L: u32 = 0x1F_00_00_00;
+pub const ROW_HOVER_L: u32 = 0x17_00_00_00;
 pub const TRACK_L: u32 = 0xFF_C4_C0_B8;
-pub const TEXT_ON: u32 = 0xF2_FF_F8;
+pub const TEXT_ON: u32 = 0xFF_FF_FF;
 
 pub fn chevron(p: &mut Painter, x: f32, y: f32, w: f32, down: bool, argb: u32) {
     let rows = 3.0_f32;
@@ -206,4 +220,169 @@ pub fn cross(p: &mut Painter, x: f32, y: f32, argb: u32) {
         p.fill(x + i, y + i, 2.0, 1.0, argb);
         p.fill(x + 5.0 - i, y + i, 2.0, 1.0, argb);
     }
+}
+
+// ===== pixel icons for the sidebar =====
+
+/// One 8x8 pixel icon drawn from a bitmap. `.` is skipped, `#` is inked.
+pub fn icon(p: &mut Painter, kind: Icon, x: f32, y: f32, argb: u32) {
+    let rows: &[&[u8; 8]] = match kind {
+        Icon::Logo => &[
+            b"...##...",
+            b"..###...",
+            b".####...",
+            b"#######.",
+            b".####...",
+            b"..###...",
+            b"...##...",
+            b"........",
+        ],
+        Icon::Modules => &[
+            b".######.",
+            b"#..#...#",
+            b"#..#.###",
+            b"#..#...#",
+            b".######.",
+            b"....#...",
+            b"....#...",
+            b"........",
+        ],
+        Icon::Hud => &[
+            b"########",
+            b"#......#",
+            b"#.####.#",
+            b"#.#..#.#",
+            b"#.####.#",
+            b"#......#",
+            b"########",
+            b"........",
+        ],
+        Icon::Gear => &[
+            b"..#..#..",
+            b".######.",
+            b"##.##.##",
+            b"#..##..#",
+            b"#..##..#",
+            b"##.##.##",
+            b".######.",
+            b"..#..#..",
+        ],
+        Icon::Key => &[
+            b".#####..",
+            b"#.....#.",
+            b"#..#..#.",
+            b"#.....#.",
+            b"..###...",
+            b"...#....",
+            b"...#....",
+            b"........",
+        ],
+        Icon::Person => &[
+            b"..####..",
+            b".######.",
+            b".######.",
+            b"........",
+            b".######.",
+            b"########",
+            b"########",
+            b"........",
+        ],
+        Icon::Info => &[
+            b"..####..",
+            b".######.",
+            b"...##...",
+            b"...##...",
+            b"...##...",
+            b"........",
+            b".######.",
+            b"........",
+        ],
+        Icon::Close => &[
+            b"#....#..",
+            b".#..#...",
+            b"..##....",
+            b"..##....",
+            b".#..#...",
+            b"#....#..",
+            b"........",
+            b"........",
+        ],
+        Icon::Search => &[
+            b"..####..",
+            b".######.",
+            b".######.",
+            b"..####..",
+            b"....##..",
+            b".....##.",
+            b"......#.",
+            b"........",
+        ],
+        Icon::Trash => &[
+            b"..####..",
+            b".######.",
+            b"#......#",
+            b"#.####.#",
+            b"#.####.#",
+            b"#.####.#",
+            b".######.",
+            b"........",
+        ],
+        Icon::Plus => &[
+            b"........",
+            b"...##...",
+            b"...##...",
+            b".######.",
+            b".######.",
+            b"...##...",
+            b"...##...",
+            b"........",
+        ],
+        Icon::Check => &[
+            b"........",
+            b"......#.",
+            b".....#..",
+            b"..#.#...",
+            b"..###...",
+            b".##.....",
+            b".#......",
+            b"........",
+        ],
+    };
+    for (r, row) in rows.iter().enumerate() {
+        let mut c = 0;
+        while c < row.len() {
+            if row[c] != b'#' {
+                c += 1;
+                continue;
+            }
+            let start = c;
+            while c < row.len() && row[c] == b'#' {
+                c += 1;
+            }
+            p.fill(
+                x + start as f32,
+                y + r as f32,
+                (c - start) as f32,
+                1.0,
+                argb,
+            );
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum Icon {
+    /// The sidebar mark: a flame-red torch cube.
+    Logo,
+    Modules,
+    Hud,
+    Gear,
+    Key,
+    Person,
+    Info,
+    Close,
+    Search,
+    Trash,
+    Plus,
+    Check,
 }

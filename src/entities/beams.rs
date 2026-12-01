@@ -312,6 +312,14 @@ pub(crate) fn sync_beams(
                     let Some(block) = st.extras.beam_target else {
                         continue;
                     };
+                    // The Crystal Optimizer module may skip this beam
+                    // outright or past the range you picked for it.
+                    if !crate::modules::optimizers::crystal_beam_drawn(
+                        view.camera_world.distance_squared(bevy::math::DVec3::from(st.pos))
+                            as f32,
+                    ) {
+                        continue;
+                    }
                     let center = block_center(block);
                     let back = Vec3::from_array(crate::util::offset_f32(center, st.pos));
                     let crystal_y = super::models::objects::misc::crystal_y(st.age_ticks);

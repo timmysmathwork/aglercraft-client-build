@@ -1227,14 +1227,6 @@ const NAME_TAG_RANGE_DISCRETE: f32 = 32.0;
 
 const BELOW_NAME_RANGE: f32 = 10.0;
 
-fn nametag_scale(vanilla: f32, mul: f32, constant: bool) -> f32 {
-    let raw = if constant { mul } else { vanilla * mul };
-    raw.clamp(NAME_TAG_MIN_SCALE, NAME_TAG_MAX_SCALE)
-}
-
-const NAME_TAG_MIN_SCALE: f32 = 0.08;
-const NAME_TAG_MAX_SCALE: f32 = 6.0;
-
 const NDC_CULL: f32 = 1.25;
 
 struct TagProjector {
@@ -1315,43 +1307,8 @@ impl TagProjector {
             y: (0.5 - ndc.y * 0.5) * view.y,
             scale: NAME_TAG_SCALE * units_per_block / depth,
             distance,
-            health: None,
-            max_health: crate::session::VANILLA_MAX_HEALTH,
-            gamemode: crate::gui::hud::TagGamemode::Hidden,
-            armor: None,
-            hands: None,
-            dropped_item: false,
-            item_count: 0,
         })
     }
-}
-
-fn dress_player_tag(
-    tag: &mut crate::gui::hud::NameTag,
-    cfg: &crate::modules::nametags::Config,
-    health: Option<f32>,
-    max_health: f32,
-    gamemode: Option<crate::session::Gamemode>,
-    armor: Option<&std::sync::Arc<[crate::session::SlotStack; 4]>>,
-    hands: Option<&std::sync::Arc<[crate::session::SlotStack; 2]>>,
-) {
-    use crate::gui::hud::TagGamemode;
-    use crate::modules::nametags::{Health, Sizing};
-
-    tag.scale = nametag_scale(tag.scale, cfg.scale, cfg.sizing == Sizing::Constant);
-    tag.health = health.filter(|_| cfg.health != Health::Off);
-    tag.max_health = max_health;
-    tag.gamemode = match (cfg.gamemode, gamemode) {
-        (false, _) => TagGamemode::Hidden,
-        (true, Some(mode)) => TagGamemode::Known(mode),
-        (true, None) => TagGamemode::Unknown,
-    };
-    tag.armor = armor
-        .filter(|a| cfg.armor && a.iter().any(|s| !s.is_empty()))
-        .cloned();
-    tag.hands = hands
-        .filter(|h| cfg.held && h.iter().any(|s| !s.is_empty()))
-        .cloned();
 }
 
 fn collect_player_tags(
@@ -1361,17 +1318,15 @@ fn collect_player_tags(
     projector: &TagProjector,
     tags: &mut Vec<crate::gui::hud::NameTag>,
 ) {
-    let cfg = crate::modules::nametags::config();
-    let on = cfg.is_some();
     let camera = crate::client::tracking::spectated_id();
     for info in players {
         if camera == Some(info.id) {
             continue;
         }
-        if info.hidden_by_team && !on {
+        if info.hidden_by_team {
             continue;
         }
-        if info.body.hidden_to(viewer) && !on {
+        if info.body.hidden_to(viewer) {
             continue;
         }
         if info.name_tag.is_empty() {
@@ -1379,10 +1334,9 @@ fn collect_player_tags(
         }
         let feet = info.anim.position(partial);
         let height = info.body.bounding_box[1];
-        let range = match (on, info.discrete) {
-            (true, _) => f32::INFINITY,
-            (false, true) => NAME_TAG_RANGE_DISCRETE.min(info.name_tag_distance),
-            (false, false) => info.name_tag_distance,
+        let range = match info.discrete {
+            true => NAME_TAG_RANGE_DISCRETE.min(info.name_tag_distance),
+            false => info.name_tag_distance,
         };
         let at = projector.anchor(feet, height + 0.5);
         let Some(mut tag) = projector.project(
@@ -1394,17 +1348,6 @@ fn collect_player_tags(
         ) else {
             continue;
         };
-        if let Some(cfg) = &cfg {
-            dress_player_tag(
-                &mut tag,
-                cfg,
-                info.health,
-                info.max_health,
-                info.gamemode,
-                info.armor.as_ref(),
-                info.hands.as_ref(),
-            );
-        }
         if info.anim.layers().extra_ears {
             tag.y -= 10.0 * tag.scale;
         }
@@ -1428,24 +1371,9 @@ fn collect_nametags(
     tags: &mut Vec<crate::gui::hud::NameTag>,
 ) {
     let camera = crate::client::tracking::spectated_id();
-    let item_labels = crate::modules::nametags::config().is_some_and(|c| c.items);
     for anim in entities {
         let extras = anim.shared();
         if extras.name_spans.is_empty() {
-            if item_labels && !extras.item_label.is_empty() {
-                let at = projector.anchor(anim.position(partial), anim.bounding_box_height() + 0.5);
-                if let Some(mut tag) = projector.project(
-                    &extras.item_label,
-                    None,
-                    at,
-                    NAME_TAG_RANGE,
-                    BELOW_NAME_RANGE,
-                ) {
-                    tag.dropped_item = true;
-                    tag.item_count = extras.item_count;
-                    tags.push(tag);
-                }
-            }
             continue;
         }
         if camera == Some(anim.id)

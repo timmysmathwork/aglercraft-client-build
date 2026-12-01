@@ -51,10 +51,17 @@ impl Default for State {
 }
 
 impl State {
-    pub(super) fn view(&mut self, window: Window) -> &mut Panel {
+    pub(super) fn view_scroll(&self, window: Window) -> f32 {
         match window {
-            Window::Sheet => &mut self.sheet,
-            _ => &mut self.grid,
+            Window::Sheet => self.sheet.scroll,
+            _ => self.grid.scroll,
+        }
+    }
+
+    pub(super) fn set_view_scroll(&mut self, window: Window, v: f32) {
+        match window {
+            Window::Sheet => self.sheet.scroll = v,
+            _ => self.grid.scroll = v,
         }
     }
 
@@ -271,7 +278,7 @@ impl ClickGuiState {
         let (ty, th) = (y + STRIP_PAD, h - 2.0 * STRIP_PAD);
         for (i, (tab, name)) in TABS.into_iter().enumerate() {
             let tx = x + STRIP_PAD + i as f32 * tw;
-            let on = self.tab == tab;
+            let on = self.page == tab;
             let lit = self.lit(ui, tx, ty, tw, th, active);
             if on || lit {
                 p.rounded_rect(
@@ -453,7 +460,8 @@ impl ClickGuiState {
         self.modules.sheet.scroll = 0.0;
     }
 
-    pub(super) fn toggle_settings(&mut self, id: ModuleIx) {
+    /// The touch layout's sheet variant of toggle_settings.
+    pub(super) fn sheet_toggle(&mut self, id: ModuleIx) {
         if self.expanded == Some(id) {
             self.close_sheet();
         } else {

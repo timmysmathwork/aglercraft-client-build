@@ -126,6 +126,16 @@ enum Kind {
 }
 
 fn kind(stack: &SlotStack, data: &ItemStackData, opts: &Opts) -> Option<Kind> {
+    if crate::modules::shulker_tooltips::is_shulker(stack.item) {
+        // While Shulker Tooltips is on it owns this box: the grid appears in
+        // Grid and Both mode, and Better Tooltips' Containers setting never
+        // draws a second grid behind it.
+        return if has_items(data) && opts.shulker.is_some_and(|p| p.grid) {
+            Some(Kind::Grid)
+        } else {
+            None
+        };
+    }
     if opts.containers && has_items(data) {
         Some(Kind::Grid)
     } else if opts.maps

@@ -257,6 +257,37 @@ impl Store {
         self.set_enabled(id, !self.armed(id));
     }
 
+    /// Restores the built-in part of the store to factory defaults, ready for
+    /// another profile to be replayed over it. Script mod rows keep their
+    /// state; they are global, not part of a profile.
+    pub fn reset_defaults(&self) {
+        for w in &self.enabled {
+            w.store(0, Relaxed);
+        }
+        for (i, v) in self.values.iter().enumerate() {
+            v.store(value::default_bits(SETTINGS[i].kind), Relaxed);
+        }
+        for (slot, text) in self.texts.iter() {
+            let mut t = text.lock().unwrap_or_else(PoisonError::into_inner);
+            t.clear();
+            if let Some(def) = super::registry::setting(*slot as usize)
+                && let Kind::Text { default, .. } = def.kind
+            {
+                t.push_str(default);
+            }
+        }
+        for b in &self.binds {
+            b.store(0, Relaxed);
+        }
+        for c in &self.toggles {
+            c.store(0, Relaxed);
+        }
+        *self.favorites_lock() = Vec::new();
+        for l in super::list::ALL {
+            l.reset_defaults();
+        }
+    }
+
     pub fn toggle_count(&self, id: impl Into<ModuleIx>) -> u32 {
         let i = id.into().0 as usize;
         #[cfg(lua_mods)]

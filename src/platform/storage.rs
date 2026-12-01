@@ -20,6 +20,8 @@ slots! {
     #[cfg(feature = "gamepad")]
     GAMEPAD = "gamepad.json";
     MODULES = "modules.json";
+    #[cfg(feature = "click_gui")]
+    CONFIGS = "configs.json";
     FRIENDS = "friends.json";
     WAYPOINTS = "waypoints.json";
     #[cfg(feature = "click_gui")]

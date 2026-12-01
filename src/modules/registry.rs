@@ -5,10 +5,10 @@ use super::extra_hud::{Durability, Shown};
 use super::fullbright::FullbrightMode;
 use super::freecam::InputMode;
 use super::list::BitList;
-use super::nametags::{Health, Sizing};
 use super::extras::MenuBackground;
-use super::visual::{CrossStyle, DayTime, WeatherMode};
-use crate::util::particles::ParticleStatus;
+use super::optimizers::AnchorParticles;
+use super::shulker_tooltips::ShulkerStyle;
+use super::visual::DayTime;
 use crate::gui::keybinds::Bound;
 use crate::lang::Key;
 use bevy::input::keyboard::KeyCode;
@@ -564,13 +564,10 @@ const BETTER_TOOLTIPS_KEYBIND: Show = Show::is(
 );
 const BETTER_TOOLTIPS_MAPS: Show = Show::On(offset_of(better_tooltips::MAPS.0));
 
-const COORD_LOGGER_LINE: Show = Show::On(offset_of(coord_logger::LINE.0));
-
-const NAMETAGS_ARMOR: Show = Show::Any(&[
-    Show::On(offset_of(nametags::ARMOR.0)),
-    Show::On(offset_of(nametags::HELD.0)),
-]);
-const NAMETAGS_ITEMS: Show = Show::On(offset_of(nametags::ITEMS.0));
+const SHULKER_LIST: Show = Show::is(
+    shulker_tooltips::STYLE.0,
+    &[ShulkerStyle::List as u8, ShulkerStyle::Both as u8],
+);
 
 const TYPED_MAX: &[(u16, f32)] = &[];
 
@@ -612,43 +609,6 @@ modules! {
             Slider { min: 0.0, max: 100.0, value: 10.0, decimals: 0 } if EXTRA_HUD_WARN;
         BOB: "Bob", "How many pixels the warning icon jitters by, 0 for still",
             Slider { min: 0.0, max: 8.0, value: 3.0, decimals: 0 } if EXTRA_HUD_WARN;
-    }
-
-    Nametags / nametags: Visual, Legit,
-        "Enlarges player names and shows health, gamemode, distance, armor and held items" {
-        SCALE: "Scale", "",
-            Slider { min: 0.5, max: 4.0, value: 1.6, decimals: 1 };
-        SIZING: "Sizing",
-            "Whether a tag shrinks with distance like vanilla or stays one size at any range",
-            Enum<Sizing> { default: Sizing::Perspective };
-        HEALTH: "Health",
-            "How much health is left, as a number after the name, a bar above it, or both",
-            Enum<Health> { default: Health::Number };
-        GAMEMODE: "Gamemode",
-            "Show each player's gamemode, and mark one the tab list has never heard of",
-            Toggle { on: true };
-        DISTANCE: "Distance", "", Toggle { on: true };
-        ARMOR: "Armor",
-            "Draw each player's armor above the name, as Meteor does",
-            Toggle { on: true };
-        HELD: "Held Item",
-            "Add the main hand item before the armor and the offhand item after it",
-            Toggle { on: true };
-        DURABILITY: "Durability",
-            "The item's own bar only, or the bar with the uses left or the percentage left written above it",
-            Enum<Durability> { default: Durability::Percent } if NAMETAGS_ARMOR;
-        ENCHANTS: "Enchants",
-            "List each piece's enchantments above it, cut to three letters and a level",
-            Toggle { on: true } if NAMETAGS_ARMOR;
-        ITEMS: "Items",
-            "Show the name of every dropped item within vanilla's 64 block tag range",
-            Toggle { on: false };
-        ITEM_COUNT: "Item Count",
-            "Write the stack size in gray after a dropped item's name when it holds more than one",
-            Toggle { on: true } if NAMETAGS_ITEMS;
-        ITEM_DISTANCE: "Item Distance",
-            "Write the distance after a dropped item's name, as Distance does for players",
-            Toggle { on: false } if NAMETAGS_ITEMS;
     }
 
     Zoom / zoom: Visual, Legit,
@@ -726,54 +686,6 @@ modules! {
     Sneak / sneak: Utility, Legit,
         "Holds sneak on whether or not the key is pressed" {}
 
-    NewChunks / new_chunks: Utility, Legit,
-        "Marks chunks generated as you load them, from liquid that starts flowing next to a source. Only chunks loaded while this is on" {
-        SHOW_OLD: "Show old",
-            "Also mark chunks that already held flowing liquid when they arrived",
-            Toggle { on: true };
-        HEIGHT: "Height",
-            "Y level the marks are drawn at",
-            Slider { min: -64.0, max: 320.0, value: 0.0, decimals: 0 };
-        RANGE: "Range",
-            "How far from you in chunks marks are drawn",
-            Slider { min: 4.0, max: 128.0, value: 32.0, decimals: 0 };
-    }
-
-    GamemodeNotifier / gamemode_notifier: Utility, Legit,
-        "Says in chat when another player's gamemode changes" {
-        SURVIVAL: "Survival",
-            "Report changes to survival",
-            Toggle { on: true };
-        CREATIVE: "Creative",
-            "Report changes to creative",
-            Toggle { on: true };
-        ADVENTURE: "Adventure",
-            "Report changes to adventure",
-            Toggle { on: true };
-        SPECTATOR: "Spectator",
-            "Report changes to spectator",
-            Toggle { on: true };
-    }
-
-    CoordLogger / coord_logger: Utility, Legit,
-        "Says where withers spawn, dragons die and end portals open. 26.2 servers send only the direction past 32 blocks; older ones may send the position" {
-        WITHER: "Wither spawns",
-            "Report a wither spawning",
-            Toggle { on: true };
-        DRAGON: "Dragon deaths",
-            "Report an ender dragon dying",
-            Toggle { on: true };
-        END_PORTAL: "End portals",
-            "Report an end portal opening",
-            Toggle { on: true };
-        LINE: "Draw direction",
-            "Draw a line toward an event the server gave only a direction for",
-            Toggle { on: true };
-        LINE_SECONDS: "Line seconds",
-            "How long the direction line stays",
-            Slider { min: 5.0, max: 600.0, value: 60.0, decimals: 0 } if COORD_LOGGER_LINE;
-    }
-
     BetterTooltips / better_tooltips: Utility, Legit,
         "Adds previews and extra rows to item tooltips" {
         DISPLAY_WHEN: "Display when",
@@ -815,6 +727,19 @@ modules! {
         SHOW_HIDDEN_COMPONENTS: "Show hidden components",
             "Show the rows the server hid, such as enchantments, lore and attributes",
             Toggle { on: false };
+    }
+
+    ShulkerTooltips / shulker_tooltips: Utility, Legit,
+        "Previews a shulker box's contents when you hover over it: an icon grid, a list of names and counts, or both" {
+        STYLE: "Style",
+            "Grid draws the box's slots with icons; List writes the contents merged by item, most first; Both draws the grid with the list under it",
+            Enum<ShulkerStyle> { default: ShulkerStyle::Grid };
+        SHOW_COUNT: "Quantities",
+            "Write the stack size after each item's name in the list",
+            Toggle { on: true } if SHULKER_LIST;
+        MAX_ROWS: "Max rows",
+            "List at most this many items, then summarize the rest as +N more",
+            Slider { min: 4.0, max: 16.0, value: 8.0, decimals: 0 } if SHULKER_LIST;
     }
 
     Special / special: Utility, Legit,
@@ -913,25 +838,6 @@ modules! {
             Toggle { on: true };
     }
 
-    CustomCrosshair / custom_crosshair: Visual, Legit,
-        "Draws your own crosshair instead of the vanilla sprite" {
-        STYLE: "Style",
-            "Cross arms, a single dot, or a ring",
-            Enum<CrossStyle> { default: CrossStyle::Cross };
-        SIZE: "Size", "Length of the arms, or the dot or ring size",
-            Slider { min: 2.0, max: 20.0, value: 10.0, decimals: 0 };
-        THICKNESS: "Thickness", "Width of the arms or ring",
-            Slider { min: 1.0, max: 6.0, value: 2.0, decimals: 0 };
-        GAP: "Gap", "Empty space between the crosshair center and its arms",
-            Slider { min: 0.0, max: 10.0, value: 3.0, decimals: 0 };
-        COLOR: "Color", "Crosshair color, with opacity",
-            Color { default: 0xF2_F2_F2_FF, alpha: true };
-        OUTLINE: "Outline", "Draw a dark outline so the crosshair stands out on any background",
-            Toggle { on: true };
-        DYNAMIC: "Dynamic", "Widen the gap while your attack is recharging",
-            Toggle { on: true };
-    }
-
     DamageTint / damage_tint: Visual, Legit,
         "Flashes a full screen tint when you take damage, on top of the vanilla red vignette" {
         COLOR: "Color", "Tint color and starting opacity",
@@ -953,32 +859,12 @@ modules! {
             Enum<DayTime> { default: DayTime::Day };
     }
 
-    WeatherChanger / weather_changer: Visual, Legit,
-        "Draws a fixed weather. The server's real weather still governs gameplay; this only changes what you see and hear" {
-        WEATHER: "Weather", "Weather to draw with",
-            Enum<WeatherMode> { default: WeatherMode::Clear };
-    }
-
-    BossBarCustomizer / boss_bar_customizer: Visual, Legit,
-        "Resizes the boss bars at the top of the screen and toggles their titles" {
-        SCALE: "Scale", "Size multiplier for the whole boss bar",
-            Slider { min: 0.5, max: 2.0, value: 1.0, decimals: 2 };
-        TITLE: "Title", "Show the boss's name above its bar",
-            Toggle { on: true };
-    }
-
     TabListCustomizer / tab_list_customizer: Visual, Legit,
         "Shows latency numbers in the player list and toggles the ping icons" {
         PING_NUMBERS: "Ping numbers", "Write each player's server-reported latency in milliseconds",
             Toggle { on: true };
         ICONS: "Ping icons", "Show the signal bars icon",
             Toggle { on: true };
-    }
-
-    CustomParticles / custom_particles: Visual, Legit,
-        "Overrides the particle density while enabled" {
-        STATUS: "Density", "All particles, a reduced set, or only the essential ones",
-            Enum<ParticleStatus> { default: ParticleStatus::All };
     }
 
     CoordinatesHud / coordinates_hud: PvpHud, Legit,
@@ -995,12 +881,6 @@ modules! {
 
     PotionHud / potion_hud: PvpHud, Legit,
         "Shows your active effects as icons in the top right corner" {}
-
-    SkyCustomizer / sky_customizer: Visual, Legit,
-        "Draws a clear sky even while it rains; rain, its sound and gameplay are untouched" {
-        CLEAR_SKY: "Clear sky in rain", "Keep the daytime sky color while it rains",
-            Toggle { on: true };
-    }
 
     FreeLook / free_look: Visual, Legit,
         "Hold a key to swing the camera around freely; your aim and the look you send to the server stay put" {
@@ -1060,12 +940,6 @@ modules! {
             Toggle { on: true };
     }
 
-    ItemDurability / item_durability: Interface, Legit,
-        "Shows the durability of the tool or armor you are holding, with a colored bar" {
-        BACKGROUND: "Background", "Draw a dark strip behind the text",
-            Toggle { on: true };
-    }
-
     MemoryUsage / memory_usage: Performance, Legit,
         "Shows the client's memory usage in the HUD extras" {}
 
@@ -1087,12 +961,27 @@ modules! {
             Slider { min: 0.1, max: 1.0, value: 1.0, decimals: 2 };
     }
 
-    FpsOptimizer / fps_optimizer: Performance, Legit,
-        "Eases the render resolution down while frame times miss the target, and back up when there is headroom" {
-        TARGET_FPS: "Target FPS", "Frame rate the optimizer aims for",
-            Slider { min: 30.0, max: 240.0, value: 60.0, decimals: 0 };
-        MIN_SCALE: "Minimum scale", "Lowest render resolution share it may drop to",
-            Slider { min: 0.25, max: 1.0, value: 0.5, decimals: 2 };
+    CrystalOptimizer / crystal_optimizer: Performance, Legit,
+        "Skips drawing end-crystal beams and end-crystal entities beyond the ranges you pick. The crystals keep spinning, targeting and exploding as the server says" {
+        BEAMS: "Draw beams", "Draw the beam a crystal aims at its target block",
+            Toggle { on: true };
+        BEAM_RANGE: "Beam range",
+            "A crystal farther than this never draws its beam, even with beams on",
+            Slider { min: 16.0, max: 256.0, value: 96.0, decimals: 0 };
+        RANGE: "Render range",
+            "End crystals farther than this are not drawn at all",
+            Slider { min: 32.0, max: 256.0, value: 128.0, decimals: 0 };
+    }
+
+    AnchorOptimizer / anchor_optimizer: Performance, Legit,
+        "Throttles the smoke and hum charged respawn anchors give off around you. Charging, damage and light are untouched" {
+        PARTICLES: "Particles",
+            "All keeps every wisp; Reduced spawns about a quarter as many; None spawns none",
+            Enum<AnchorParticles> { default: AnchorParticles::Reduced };
+        SOUND: "Ambient sound", "Keep the anchor's quiet hum",
+            Toggle { on: true };
+        RANGE: "Range", "Anchors farther than this are treated as silent",
+            Slider { min: 8.0, max: 64.0, value: 24.0, decimals: 0 };
     }
 
     MainMenu / main_menu: Interface, Legit,
@@ -1101,21 +990,9 @@ modules! {
             Enum<MenuBackground> { default: MenuBackground::Panorama };
     }
 
-    CustomChat / custom_chat: Interface, Legit,
-        "Adjusts the chat history's background" {
-        OPACITY: "Opacity", "Multiplier on the chat history background",
-            Slider { min: 0.0, max: 1.0, value: 1.0, decimals: 2 };
-    }
-
     HudEditor / hud_editor: Interface, Legit,
         "Binds a key that opens the HUD editor straight from a menu" {
         KEY: "Open key", "Press while in a menu to open the HUD editor",
-            Key { default: Bound::Unbound };
-    }
-
-    ModMenu / mod_menu: Interface, Legit,
-        "Binds a key that opens the client's mod menu" {
-        KEY: "Open key", "Press while in a menu to open the mod menu",
             Key { default: Bound::Unbound };
     }
 
@@ -1126,11 +1003,5 @@ modules! {
         API_URL: "API URL",
             "Template with {q} for the text and {tl} for the target language; must answer Google translate_a style JSON",
             Text { max_len: 200, default: "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={tl}&dt=t&q={q}", expand: false, hint: "https://..." };
-    }
-
-    ScreenshotManager / screenshot_manager: Interface, Legit,
-        "Opens the folder where your screenshots are saved" {
-        FOLDER: "Open Folder", "Reveal the screenshots folder in your file manager",
-            Button { text: "Open Folder", key: "open_folder" };
     }
 }

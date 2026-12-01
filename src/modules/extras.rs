@@ -1,7 +1,7 @@
 //! Utility and performance modules: toggle sprint, chat timestamps, Auto GG,
-//! waypoints, inventory HUD, item counter, item durability, memory HUD,
-//! dynamic FPS and entity culling. All of these are informational or
-//! client-side only; nothing automates gameplay.
+//! waypoints, inventory HUD, item counter, memory HUD, dynamic FPS and entity
+//! culling. All of these are informational or client-side only; nothing
+//! automates gameplay.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::Duration;
@@ -326,40 +326,6 @@ pub fn draw_item_counter(p: &mut Painter, snap: &Snapshot) {
     );
 }
 
-pub fn draw_item_durability(p: &mut Painter, snap: &Snapshot) {
-    let s = store();
-    let background = s.flag(registry::item_durability::BACKGROUND);
-    let rows = match held(snap) {
-        Some(h) if h.max_damage > 0 && !h.unbreakable => {
-            let left = h.max_damage - h.damage;
-            let share = left as f32 / h.max_damage as f32;
-            let rgb = if share > 0.5 {
-                GOOD
-            } else if share > 0.2 {
-                MID
-            } else {
-                BAD
-            };
-            vec![(
-                format!("{}/{}", left, h.max_damage),
-                rgb,
-            )]
-        }
-        Some(h) if h.unbreakable => vec![("Unbreakable".to_string(), DIM)],
-        _ => vec![("No held tool".to_string(), DIM)],
-    };
-    panel_text(p, 96.0, &rows, background);
-    if let Some(h) = held(snap)
-        && h.max_damage > 0
-        && !h.unbreakable
-    {
-        let share = ((h.max_damage - h.damage) as f32 / h.max_damage as f32).clamp(0.0, 1.0);
-        let y = PAD + rows.len() as f32 * LINE_HEIGHT + 2.0;
-        p.fill(PAD, y, 90.0, 3.0, 0xFF40_4040);
-        p.fill(PAD, y, (90.0 * share).max(1.0), 3.0, 0xFF00_0000 | ACCENT);
-    }
-}
-
 // ===== memory usage =====
 
 pub fn memory_hud_on() -> bool {
@@ -382,31 +348,7 @@ pub fn chunk_budget(verts: usize, sections: usize) -> (usize, usize) {
     )
 }
 
-// ===== FPS optimizer (adaptive render scale) =====
-
-static EMA_MS: AtomicU64 = AtomicU64::new(0);
-
-pub fn fps_adaptive_scale(scale: f32, frame_ms: f32) -> f32 {
-    let s = store();
-    if !s.enabled(Id::FpsOptimizer) || frame_ms <= 0.0 {
-        return scale;
-    }
-    let target = s.num(registry::fps_optimizer::TARGET_FPS).clamp(15.0, 240.0);
-    let min = s.num(registry::fps_optimizer::MIN_SCALE).clamp(0.25, 1.0);
-    let mut ema = f32::from_bits(EMA_MS.load(Relaxed) as u32);
-    ema = if ema <= 0.0 { frame_ms } else { ema + (frame_ms - ema) * 0.1 };
-    EMA_MS.store(ema.to_bits() as u64, Relaxed);
-    let target_ms = 1000.0 / target;
-    if ema > target_ms * 1.15 {
-        (scale * 0.95).max(min)
-    } else if ema < target_ms * 0.85 {
-        (scale * 1.03).min(1.0)
-    } else {
-        scale
-    }
-}
-
-// ===== hud editor / mod menu keys =====
+// ===== hud editor key =====
 
 fn key_just(keys: &bevy::input::ButtonInput<bevy::input::keyboard::KeyCode>, buttons: &bevy::input::ButtonInput<bevy::input::mouse::MouseButton>, bound: Bound) -> bool {
     match bound {
@@ -424,25 +366,6 @@ pub fn hud_editor_just(
     s.enabled(Id::HudEditor) && key_just(keys, buttons, s.key(registry::hud_editor::KEY))
 }
 
-pub fn mod_menu_just(
-    keys: &bevy::input::ButtonInput<bevy::input::keyboard::KeyCode>,
-    buttons: &bevy::input::ButtonInput<bevy::input::mouse::MouseButton>,
-) -> bool {
-    let s = store();
-    s.enabled(Id::ModMenu) && key_just(keys, buttons, s.key(registry::mod_menu::KEY))
-}
-
-// ===== screenshots =====
-
-pub fn open_screenshot_folder() {
-    let dir = crate::platform::screenshot::dir();
-    let _ = std::thread::Builder::new()
-        .name("open-screenshots".into())
-        .spawn(move || {
-            crate::platform::url::open_folder(&dir);
-        });
-}
-
 // ===== main menu =====
 
 pub fn menu_dirt() -> bool {
@@ -450,19 +373,6 @@ pub fn menu_dirt() -> bool {
     s.enabled(Id::MainMenu)
         && s.choice(registry::main_menu::BACKGROUND) == MenuBackground::Dirt
 }
-
-// ===== custom chat =====
-
-/// `alpha` is the vanilla background alpha byte; the module scales it.
-pub fn chat_bg(alpha: u32) -> u32 {
-    let s = store();
-    if !s.enabled(Id::CustomChat) {
-        return alpha << 24;
-    }
-    let a = (alpha as f32 * s.num(registry::custom_chat::OPACITY).clamp(0.0, 1.0)) as u32;
-    a << 24
-}
-
 
 // ===== HUD element gates =====
 
@@ -489,16 +399,4 @@ pub fn fps_counter_on() -> bool {
 
 pub fn potion_on() -> bool {
     store().enabled(Id::PotionHud)
-}
-
-// ===== sky customizer =====
-
-/// Keeps the sky drawn clear while it rains; rain and its sound stay.
-pub fn sky_rain(rain: f32) -> f32 {
-    let s = store();
-    if s.enabled(Id::SkyCustomizer) && s.flag(registry::sky_customizer::CLEAR_SKY) {
-        0.0
-    } else {
-        rain
-    }
 }

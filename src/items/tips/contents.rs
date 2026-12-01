@@ -93,7 +93,9 @@ fn before_book(data: &ItemStackData, ctx: &Ctx, out: &mut Vec<Line>) {
         let name = |stack: &ItemStack| hover_name(stack, ctx);
         match ctx.containers {
             ContainerRows::Vanilla => container_rows(&container.items, name, out),
-            ContainerRows::Compact => compact_container_rows(&container.items, name, out),
+            ContainerRows::Compact { rows, counts } => {
+            compact_container_rows(&container.items, name, rows, counts, out)
+        }
             ContainerRows::Hidden => {}
         }
     }
@@ -419,8 +421,11 @@ fn container_rows(items: &[ItemStack], name: impl Fn(&ItemStack) -> Line, out: &
 fn compact_container_rows(
     items: &[ItemStack],
     name: impl Fn(&ItemStack) -> Line,
+    rows: usize,
+    counts: bool,
     out: &mut Vec<Line>,
 ) {
+    let rows = rows.max(1);
     let mut merged: Vec<(ItemKind, Line, u64)> = Vec::new();
     for stack in items {
         let ItemStack::Present(data) = stack else {
@@ -437,18 +442,23 @@ fn compact_container_rows(
         }
     }
     merged.sort_by(|a, b| b.2.cmp(&a.2));
-    for (_, line, count) in merged.iter().take(5) {
-        out.push(translate_with(
-            "item.container.item_count",
-            &[line.clone(), vec![Span::new(count.to_string())]],
-            Style::default(),
-        ));
+    let shown = merged.len().min(rows);
+    for (_, line, count) in merged.iter().take(shown) {
+        if counts {
+            out.push(translate_with(
+                "item.container.item_count",
+                &[line.clone(), vec![Span::new(count.to_string())]],
+                Style::default(),
+            ));
+        } else {
+            out.push(line.clone());
+        }
     }
-    if merged.len() > 5 {
+    if merged.len() > shown {
         out.push(vec![Span {
             text: translate(
                 "item.container.more_items",
-                &[(merged.len() - 5).to_string()],
+                &[(merged.len() - shown).to_string()],
             ),
             style: Style {
                 italic: true,

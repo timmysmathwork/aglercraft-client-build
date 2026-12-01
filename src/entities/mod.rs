@@ -1980,8 +1980,12 @@ fn sync_entities(
         if spec_ids.is_empty() {
             continue;
         }
-        let in_range =
-            within_view_range(st, &camera) && crate::modules::extras::entity_in_range(camera.distance_squared_to(st.pos));
+        let in_range = within_view_range(st, &camera)
+            && crate::modules::extras::entity_in_range(camera.distance_squared_to(st.pos))
+            && crate::modules::optimizers::crystal_entity_drawn(
+                st.kind,
+                camera.distance_squared_to(st.pos),
+            );
         let levels = entity_levels(&light, st);
         let lit = Lit {
             tint: [1.0; 4],

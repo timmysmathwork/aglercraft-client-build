@@ -300,10 +300,7 @@ pub fn apply_weather(sky: &mut SkyState, rain: f32, thunder: f32) {
     }
     let rain_level = rain - thunder;
     if rain_level > 0.0 {
-        let shown = crate::modules::extras::sky_rain(rain_level);
-        if shown > 0.0 {
-            RAIN.apply(sky, shown);
-        }
+        RAIN.apply(sky, rain_level);
     }
     if thunder > 0.0 {
         THUNDER.apply(sky, thunder);
@@ -323,13 +320,11 @@ static RAIN_LEVEL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::
 static THUNDER_LEVEL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 pub fn rain_level() -> f32 {
-    let base = f32::from_bits(RAIN_LEVEL.load(std::sync::atomic::Ordering::Relaxed));
-    crate::modules::visual::weather_rain(base)
+    f32::from_bits(RAIN_LEVEL.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 pub fn thunder_level() -> f32 {
-    let base = f32::from_bits(THUNDER_LEVEL.load(std::sync::atomic::Ordering::Relaxed)) * rain_level();
-    crate::modules::visual::weather_thunder(base)
+    f32::from_bits(THUNDER_LEVEL.load(std::sync::atomic::Ordering::Relaxed)) * rain_level()
 }
 
 fn clamp_level(level: f32) -> f32 {

@@ -681,7 +681,14 @@ pub fn draw(
                 crate::gui::menu::background(p, ctx.vw, ctx.vh);
             }
             crate::gui::clickgui::draw(p, &mut state.clickgui, &ctx);
-            if state.clickgui.take_close() {
+            if let Some(next) = state.clickgui.take_goto() {
+                #[cfg(feature = "hud_editor")]
+                {
+                    state.hud_state.parent = state.clickgui_parent;
+                    state.hud_state.over_menu = state.clickgui_parent.is_menu();
+                }
+                state.nav = Some(next);
+            } else if state.clickgui.take_close() {
                 state.nav = Some(state.clickgui_parent);
             }
             None
@@ -1127,15 +1134,13 @@ fn draw_hud(
     crate::gui::screen_effects::draw_portal(p, screen_effects, vw, vh);
     crate::gui::screen_effects::draw_confusion(p, screen_effects, vw, vh);
 
-    if !crate::modules::visual::draw_crosshair(p, vw, vh, snap) {
-        p.sprite(
-            "hud/crosshair",
-            ((vw - 15.0) / 2.0).floor(),
-            ((vh - 15.0) / 2.0).floor(),
-            15.0,
-            15.0,
-        );
-    }
+    p.sprite(
+        "hud/crosshair",
+        ((vw - 15.0) / 2.0).floor(),
+        ((vh - 15.0) / 2.0).floor(),
+        15.0,
+        15.0,
+    );
 
     draw_attack_indicator(p, vw, vh, snap);
 

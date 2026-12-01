@@ -55,8 +55,6 @@ fn count_color(n: u64, warn_at: u64, bad_at: u64) -> u32 {
 }
 const NAMETAG_BG: u32 = 0x3F00_0000;
 
-const NAMETAG_BG_MODULE: u32 = 0x4B00_0000;
-
 const BELOW_NAME_GAP: f32 = LINE_HEIGHT * 1.15;
 
 #[derive(Clone, Debug, Default)]
@@ -67,32 +65,7 @@ pub struct NameTag {
     pub y: f32,
     pub scale: f32,
     pub distance: f32,
-    pub health: Option<f32>,
-    pub max_health: f32,
-    pub gamemode: TagGamemode,
-    pub armor: Option<std::sync::Arc<[crate::session::SlotStack; 4]>>,
-    pub hands: Option<std::sync::Arc<[crate::session::SlotStack; 2]>>,
-    pub dropped_item: bool,
-    pub item_count: i32,
 }
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TagGamemode {
-    #[default]
-    Hidden,
-    Unknown,
-    Known(Gamemode),
-}
-
-const HEALTH_BAR_H: f32 = 1.5;
-const HEALTH_BAR_GAP: f32 = 1.5;
-
-const ARMOR_ITEM: f32 = 16.0;
-const ARMOR_SPACING: f32 = 1.0;
-const ARMOR_GAP: f32 = 3.0;
-const ARMOR_DURABILITY_SCALE: f32 = 0.75;
-const ARMOR_ENCHANT_SCALE: f32 = 0.5;
-const ARMOR_ENCHANT_LENGTH: usize = 3;
 
 pub const FRAME_HISTORY_LEN: usize = 160;
 
@@ -1108,37 +1081,19 @@ fn overview_sections(info: &HudInfo, d: &DebugInfo) -> Vec<(&'static str, Vec<It
 }
 
 pub fn draw_nametags(p: &mut Painter, _ctx: &ScreenCtx, tags: &[NameTag]) {
-    let mut scratch = String::new();
-    let mut armor_scratch = ArmorScratch::default();
-    let empty_slot = crate::session::SlotStack::default();
-    let cfg = crate::modules::nametags::config();
-    let (on, show_distance, item_distance, item_count, health_number, health_bar) = match cfg {
-        Some(c) => (
-            true,
-            c.distance,
-            c.item_distance,
-            c.item_count,
-            c.health.number(),
-            c.health.bar(),
-        ),
-        None => (false, false, false, false, false, false),
-    };
-    let bg = if on { NAMETAG_BG_MODULE } else { NAMETAG_BG };
-    let shadow = on;
-
     for tag in tags {
         if tag.scale <= 0.0 {
             continue;
         }
         p.scaled(tag.scale, tag.x, tag.y, |p| {
             let plate = |p: &mut Painter, x: f32, y: f32, w: f32| {
-                p.fill(x - 1.0, y - 1.0, w + 2.0, 10.0, bg);
+                p.fill(x - 1.0, y - 1.0, w + 2.0, 10.0, NAMETAG_BG);
             };
 
             if !tag.below.is_empty() {
                 let w = p.atlas.font.width(&tag.below);
                 plate(p, -w / 2.0, 0.0, w);
-                p.text(&tag.below, -w / 2.0, 0.0, shadow);
+                p.text(&tag.below, -w / 2.0, 0.0, false);
             }
             let y = if tag.below.is_empty() {
                 0.0
@@ -1146,240 +1101,12 @@ pub fn draw_nametags(p: &mut Painter, _ctx: &ScreenCtx, tags: &[NameTag]) {
                 -BELOW_NAME_GAP
             };
 
-            let prefix = match tag.gamemode {
-                TagGamemode::Hidden => "",
-                TagGamemode::Unknown => "[BOT] ",
-                TagGamemode::Known(mode) => gamemode_prefix(mode),
-            };
-            let health = tag.health.filter(|_| health_number);
-            scratch.clear();
-            if let Some(hp) = health {
-                use std::fmt::Write;
-                let _ = write!(scratch, " {}", hp.max(0.0).round() as i32);
-            }
-            let health_len = scratch.len();
-            if item_count && tag.dropped_item && tag.item_count > 1 {
-                use std::fmt::Write;
-                let _ = write!(scratch, " x{}", tag.item_count);
-            }
-            let count_len = scratch.len();
-            let distance_on = if tag.dropped_item {
-                item_distance
-            } else {
-                show_distance
-            };
-            if distance_on {
-                use std::fmt::Write;
-                let _ = write!(scratch, " {:.1}m", tag.distance);
-            }
-            let (health_text, rest) = scratch.split_at(health_len);
-            let (count_text, distance_text) = rest.split_at(count_len - health_len);
-
-            let prefix_w = p.atlas.font.width_str(prefix);
-            let name_w = if on {
-                white_run_width(p, &tag.name)
-            } else {
-                p.atlas.font.width(&tag.name)
-            };
-            let health_w = p.atlas.font.width_str(health_text);
-            let count_w = p.atlas.font.width_str(count_text);
-            let distance_w = p.atlas.font.width_str(distance_text);
-            let w = prefix_w + name_w + health_w + count_w + distance_w;
-
-            let mut x = -w / 2.0;
+            let w = p.atlas.font.width(&tag.name);
+            let x = -w / 2.0;
             plate(p, x, y, w);
-            if !prefix.is_empty() {
-                x = p.text_plain(prefix, x, y, GAMEMODE_COLOR, shadow);
-            }
-            x = if on {
-                white_run(p, &tag.name, x, y, shadow)
-            } else {
-                p.text(&tag.name, x, y, false)
-            };
-            if !health_text.is_empty() {
-                let ratio = health.map_or(0.0, |hp| health_ratio(hp, tag.max_health));
-                x = p.text_plain(health_text, x, y, health_color(ratio), shadow);
-            }
-            if !count_text.is_empty() {
-                x = p.text_plain(count_text, x, y, crate::text::GRAY, shadow);
-            }
-            if !distance_text.is_empty() {
-                p.text_plain(distance_text, x, y, DISTANCE_COLOR, shadow);
-            }
-
-            let mut top = y - 1.0;
-            if let Some(hp) = tag.health.filter(|_| health_bar) {
-                let ratio = health_ratio(hp, tag.max_health);
-                let bar_y = y - 1.0 - HEALTH_BAR_GAP - HEALTH_BAR_H;
-                top = bar_y - 1.0;
-                let x = -w / 2.0;
-                p.fill(
-                    x - 1.0,
-                    bar_y - 1.0,
-                    w + 2.0,
-                    HEALTH_BAR_H + 2.0,
-                    NAMETAG_BG,
-                );
-                p.fill(
-                    x,
-                    bar_y,
-                    w * ratio,
-                    HEALTH_BAR_H,
-                    0xFF00_0000 | health_color(ratio),
-                );
-            }
-
-            if let (true, Some(cfg)) = (tag.armor.is_some() || tag.hands.is_some(), cfg) {
-                let empty = &empty_slot;
-                let hand = |i: usize| tag.hands.as_ref().map_or(empty, |h| &h[i]);
-                let worn = |i: usize| tag.armor.as_ref().map_or(empty, |a| &a[i]);
-                let row = [hand(0), worn(0), worn(1), worn(2), worn(3), hand(1)];
-                draw_tag_armor(
-                    p,
-                    &row,
-                    top - ARMOR_GAP,
-                    tag.scale,
-                    cfg.durability,
-                    cfg.enchants,
-                    &mut armor_scratch,
-                );
-            }
+            p.text(&tag.name, x, y, false);
         });
     }
-}
-
-const TAG_ROW: usize = 6;
-
-#[derive(Default)]
-struct ArmorScratch {
-    labels: String,
-    lines: Vec<(std::ops::Range<usize>, bool)>,
-    durability: String,
-}
-
-fn draw_tag_armor(
-    p: &mut Painter,
-    items: &[&crate::session::SlotStack; TAG_ROW],
-    bottom: f32,
-    tag_scale: f32,
-    durability: crate::modules::nametags::Durability,
-    enchants: bool,
-    scratch: &mut ArmorScratch,
-) {
-    use crate::gui::tooltip::{is_curse, ordered_enchantments, short_enchantment};
-    use crate::modules::nametags::Durability;
-    use std::fmt::Write;
-
-    scratch.labels.clear();
-    scratch.lines.clear();
-    let mut columns: [(f32, std::ops::Range<usize>); TAG_ROW] = Default::default();
-    for (stack, column) in items.iter().zip(&mut columns) {
-        if stack.is_empty() {
-            continue;
-        }
-        let first = scratch.lines.len();
-        let mut w = ARMOR_ITEM + ARMOR_SPACING;
-        if enchants {
-            for (id, level) in ordered_enchantments(&stack.extra.enchantments) {
-                let start = scratch.labels.len();
-                short_enchantment(id, *level, ARMOR_ENCHANT_LENGTH, &mut scratch.labels);
-                let range = start..scratch.labels.len();
-                w = w.max(
-                    p.atlas.font.width_str(&scratch.labels[range.clone()]) * ARMOR_ENCHANT_SCALE,
-                );
-                scratch.lines.push((range, is_curse(id)));
-            }
-        }
-        *column = (w, first..scratch.lines.len());
-    }
-    let total: f32 = columns.iter().map(|(w, _)| w).sum();
-    if total == 0.0 {
-        return;
-    }
-
-    let y = bottom - ARMOR_ITEM;
-    let line_h = LINE_HEIGHT * ARMOR_ENCHANT_SCALE;
-    let mut x = -total / 2.0;
-    let device = p.scale;
-    p.scale = device * tag_scale;
-    let label = &mut scratch.durability;
-    for (stack, (w, lines)) in items.iter().zip(&columns) {
-        if stack.is_empty() {
-            continue;
-        }
-        let icon_x = x + (w - ARMOR_SPACING - ARMOR_ITEM) / 2.0;
-        crate::gui::slots::draw_stack(p, stack, icon_x, y);
-
-        if stack.max_damage > 0 && !stack.unbreakable {
-            let left = stack.max_damage.saturating_sub(stack.damage);
-            label.clear();
-            match durability {
-                Durability::Bar => {}
-                Durability::Number => _ = write!(label, "{left}"),
-                Durability::Percent => {
-                    let pct = (f32::from(left) * 100.0 / f32::from(stack.max_damage)).round();
-                    _ = write!(label, "{pct}%");
-                }
-            }
-            if !label.is_empty() {
-                let color = crate::gui::painter::bar_color(stack.damage, stack.max_damage);
-                let text: &str = label;
-                p.scaled_in(ARMOR_DURABILITY_SCALE, icon_x, y, |p| {
-                    p.text_plain(text, 0.0, 0.0, color, true);
-                });
-            }
-        }
-
-        let n = lines.len() as f32;
-        for (k, (range, curse)) in scratch.lines[lines.clone()].iter().enumerate() {
-            let text = &scratch.labels[range.clone()];
-            let tw = p.atlas.font.width_str(text) * ARMOR_ENCHANT_SCALE;
-            let ty = y - (n + 1.0) * line_h + k as f32 * line_h;
-            let color = if *curse { crate::text::RED } else { 0xFF_FFFF };
-            p.scaled_in(ARMOR_ENCHANT_SCALE, x + w / 2.0 - tw / 2.0, ty, |p| {
-                p.text_plain(text, 0.0, 0.0, color, true);
-            });
-        }
-        x += w;
-    }
-    p.scale = device;
-}
-
-fn white_run_width(p: &Painter, spans: &[crate::text::Span]) -> f32 {
-    spans.iter().map(|s| p.atlas.font.width_str(&s.text)).sum()
-}
-
-fn white_run(p: &mut Painter, spans: &[crate::text::Span], x: f32, y: f32, shadow: bool) -> f32 {
-    let mut pen = x;
-    for span in spans {
-        pen = p.text_plain(&span.text, pen, y, 0xFF_FFFF, shadow);
-    }
-    pen
-}
-
-fn gamemode_prefix(mode: Gamemode) -> &'static str {
-    match mode {
-        Gamemode::Survival => "[S] ",
-        Gamemode::Creative => "[C] ",
-        Gamemode::Adventure => "[A] ",
-        Gamemode::Spectator => "[Sp] ",
-    }
-}
-
-fn health_ratio(health: f32, max_health: f32) -> f32 {
-    let max = if max_health > 0.0 {
-        max_health
-    } else {
-        crate::session::VANILLA_MAX_HEALTH
-    };
-    (health / health.max(max)).clamp(0.0, 1.0)
-}
-
-const GAMEMODE_COLOR: u32 = 0xE8_B923;
-const DISTANCE_COLOR: u32 = 0x96_9696;
-
-fn health_color(ratio: f32) -> u32 {
-    step_color(ratio, 0.333, 0.666, [0xFF_1919, 0xFF_6919, 0x19_FC19])
 }
 
 fn effect_icon_alpha(duration: i32) -> f32 {
