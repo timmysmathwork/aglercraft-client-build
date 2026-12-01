@@ -324,6 +324,11 @@ fn read_tick_snapshot(
             blockentities::feed::publish(&world, game_time, &players, world_tick.runs())
         };
         blockentities::sim::flush(shared);
+        {
+            let guard = world.read();
+            let pos = shared.lock().unwrap().session.player_pos;
+            crate::modules::minimap::tick(&guard, pos);
+        }
         if let Some(snapshot) = snapshot {
             let _old = {
                 let mut s = shared.lock().unwrap();

@@ -998,5 +998,13 @@
   "modules.chat_translator.TARGET.hint": "en",
   "modules.chat_translator.API_URL.name": "API URL",
   "modules.chat_translator.API_URL.tip": "Template with {q} and {tl}; translate_a style JSON",
-  "modules.chat_translator.API_URL.hint": "https://..."
+  "modules.chat_translator.API_URL.hint": "https://...",
+  "modules.minimap.name": "Minimap",
+  "modules.minimap.desc": "A north-up terrain map built from the chunks you have loaded",
+  "modules.minimap.SIZE.name": "Size",
+  "modules.minimap.SIZE.tip": "Panel width and height in pixels",
+  "modules.minimap.ZOOM.name": "Zoom",
+  "modules.minimap.ZOOM.tip": "Blocks per pixel; higher zooms out",
+  "modules.minimap.BACKGROUND.name": "Background",
+  "modules.minimap.BACKGROUND.tip": "Draw a dark frame behind the map"
 }

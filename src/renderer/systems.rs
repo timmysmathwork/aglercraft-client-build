@@ -3588,6 +3588,7 @@ fn disable_gpu_clustering(settings: Option<ResMut<GlobalClusterSettings>>) {
 
 fn module_autosave(mut due: Local<Option<crate::platform::time::Instant>>) {
     let now = crate::platform::time::Instant::now();
+    crate::modules::minimap::texture_maintenance();
     if due.is_none_or(|t| now.duration_since(t).as_secs_f32() >= 5.0) {
         *due = Some(now);
         crate::modules::flush_changed();

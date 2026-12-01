@@ -19,6 +19,7 @@ pub mod gamemode_notifier;
 pub mod hooks;
 pub mod hud_panels;
 pub mod list;
+pub mod minimap;
 pub mod nametags;
 pub mod new_chunks;
 pub mod no_render;

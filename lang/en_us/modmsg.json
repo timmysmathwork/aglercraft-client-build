@@ -81,5 +81,6 @@
   "modmsg.hud_panel.waypoints": "Waypoints",
   "modmsg.hud_panel.inventory": "Inventory HUD",
   "modmsg.hud_panel.item_counter": "Item Counter",
-  "modmsg.hud_panel.durability": "Item Durability"
+  "modmsg.hud_panel.durability": "Item Durability",
+  "modmsg.hud_panel.minimap": "Minimap"
 }

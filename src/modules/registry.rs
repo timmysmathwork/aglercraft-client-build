@@ -1036,6 +1036,16 @@ modules! {
             Slider { min: 1.0, max: 8.0, value: 5.0, decimals: 0 };
     }
 
+    Minimap / minimap: Utility, Legit,
+        "A north-up terrain map built from the chunks you have loaded; it only shows terrain your client has seen" {
+        SIZE: "Size", "Panel width and height in pixels",
+            Slider { min: 64.0, max: 128.0, value: 128.0, decimals: 0 };
+        ZOOM: "Zoom", "Blocks per pixel; higher zooms out",
+            Slider { min: 1.0, max: 8.0, value: 2.0, decimals: 0 };
+        BACKGROUND: "Background", "Draw a dark frame behind the map",
+            Toggle { on: true };
+    }
+
     InventoryHud / inventory_hud: Utility, Legit,
         "Draws your inventory on screen so you never open it to check what you carry" {
         BACKGROUND: "Background", "Draw a dark panel behind the slots",

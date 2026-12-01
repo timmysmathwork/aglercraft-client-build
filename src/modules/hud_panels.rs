@@ -109,6 +109,12 @@ const PANELS: &[Panel] = &[
         label: Key::of("modmsg.hud_panel.durability"),
         draw: super::extras::draw_item_durability,
     },
+    Panel {
+        module: Id::Minimap,
+        def: ModPanel { key: "mod:builtin.minimap/map", label: "", w: 128.0, h: 128.0, anchor: Anchor::TopLeft, offset: Vec2::new(2.0, 2.0) },
+        label: Key::of("modmsg.hud_panel.minimap"),
+        draw: super::minimap::draw_minimap,
+    },
 ];
 #[cfg(not(feature = "click_gui"))]
 const PANELS: &[Panel] = &[];
