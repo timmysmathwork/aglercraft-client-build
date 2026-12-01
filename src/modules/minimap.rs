@@ -13,6 +13,7 @@ use super::registry::{self, Id};
 use super::store;
 use crate::gui::Snapshot;
 use crate::gui::painter::Painter;
+#[cfg(lua_mods)]
 use crate::renderer::mod_capture::{self, ImageOp, TexelFormat};
 
 /// Grid side in blocks; one texel per block.
@@ -222,6 +223,10 @@ fn current() -> (Vec<u8>, u32, i32, i32) {
 
 /// Called every rendered frame; pushes the grid into the GPU texture when it
 /// changed.
+#[cfg(not(lua_mods))]
+pub fn texture_maintenance() {}
+
+#[cfg(lua_mods)]
 pub fn texture_maintenance() {
     if !store().enabled(Id::Minimap) {
         return;
@@ -261,18 +266,26 @@ pub fn draw_minimap(p: &mut Painter, snap: &Snapshot) {
         return;
     }
     let window = f64::from(window);
-    let u0 = ((px - window / 2.0) - f64::from(ox)) / GRID as f64;
-    let v0 = ((pz - window / 2.0) - f64::from(oz)) / GRID as f64;
-    let du = window / GRID as f64;
-    p.image(
-        TEXTURE_KEY,
-        0.0,
-        0.0,
-        side,
-        side,
-        [u0 as f32, v0 as f32, (u0 + du) as f32, (v0 + du) as f32],
-        0xFF_FF_FF_FF,
-    );
+    #[cfg(lua_mods)]
+    {
+        let window = f64::from(window);
+        let u0 = ((px - window / 2.0) - f64::from(ox)) / GRID as f64;
+        let v0 = ((pz - window / 2.0) - f64::from(oz)) / GRID as f64;
+        let du = window / GRID as f64;
+        p.image(
+            TEXTURE_KEY,
+            0.0,
+            0.0,
+            side,
+            side,
+            [u0 as f32, v0 as f32, (u0 + du) as f32, (v0 + du) as f32],
+            0xFF_FF_FF_FF,
+        );
+    }
+    #[cfg(not(lua_mods))]
+    {
+        p.text_plain("Needs a lua_mods build", 6.0, side / 2.0 - 5.0, 0xFF_9A_9A_9A, true);
+    }
     // player marker
     let cx = side / 2.0;
     let cy = side / 2.0;
