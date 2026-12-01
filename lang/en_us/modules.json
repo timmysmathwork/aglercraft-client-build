@@ -986,5 +986,17 @@
   "modules.coordinates_hud.PRECISION.name": "Precision",
   "modules.coordinates_hud.PRECISION.tip": "Digits after the decimal point on each axis",
   "modules.sky_customizer.CLEAR_SKY.name": "Clear sky in rain",
-  "modules.sky_customizer.CLEAR_SKY.tip": "Keep the daytime sky color while it rains"
+  "modules.sky_customizer.CLEAR_SKY.tip": "Keep the daytime sky color while it rains",
+  "modules.free_look.name": "Free Look",
+  "modules.free_look.desc": "Hold a key to swing the camera around without turning your character",
+  "modules.free_look.KEY.name": "Hold key",
+  "modules.free_look.KEY.tip": "While held, mouse movement moves only the camera",
+  "modules.chat_translator.name": "Chat Translator",
+  "modules.chat_translator.desc": "Appends a machine translation under incoming chat messages",
+  "modules.chat_translator.TARGET.name": "Target language",
+  "modules.chat_translator.TARGET.tip": "Two letter language code to translate into",
+  "modules.chat_translator.TARGET.hint": "en",
+  "modules.chat_translator.API_URL.name": "API URL",
+  "modules.chat_translator.API_URL.tip": "Template with {q} and {tl}; translate_a style JSON",
+  "modules.chat_translator.API_URL.hint": "https://..."
 }

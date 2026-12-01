@@ -788,8 +788,9 @@ fn place_camera(
     let eye = origin.to_render(eye_world);
     if camera.third_person() {
         let rotation = if camera.mirrored() {
-            Quat::from_rotation_y((angles.yaw + 180.0).to_radians())
-                * Quat::from_rotation_x((-angles.pitch).to_radians())
+            let (free_yaw, free_pitch) = crate::modules::freelook::offset();
+            Quat::from_rotation_y((angles.yaw + 180.0 + free_yaw).to_radians())
+                * Quat::from_rotation_x((-angles.pitch - free_pitch).to_radians())
         } else {
             angles.rotation()
         };

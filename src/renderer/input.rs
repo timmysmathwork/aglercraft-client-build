@@ -531,6 +531,8 @@ pub(super) fn mouse_look(
     camera: Res<CameraView>,
     state: Res<crate::gui::GuiState>,
     time: Res<Time>,
+    keys: Res<ButtonInput<KeyCode>>,
+    buttons: Res<ButtonInput<MouseButton>>,
 ) {
     #[cfg(feature = "budget")]
     let _t = crate::diag::budget::timed(crate::diag::budget::Slot::Input);
@@ -544,6 +546,15 @@ pub(super) fn mouse_look(
         } else {
             hand_turn(motion.delta, &state.options)
         };
+        if crate::modules::freelook::consume(
+            hand.x,
+            hand.y,
+            &keys,
+            &buttons,
+            camera.free(),
+        ) {
+            return;
+        }
         if hand == Vec2::ZERO && !crate::modules::hooks::drives_look() {
             return;
         }

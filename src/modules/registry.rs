@@ -1002,6 +1002,12 @@ modules! {
             Toggle { on: true };
     }
 
+    FreeLook / free_look: Visual, Legit,
+        "Hold a key to swing the camera around freely; your aim and the look you send to the server stay put" {
+        KEY: "Hold key", "While held, mouse movement moves only the camera",
+            Key { default: Bound::Unbound };
+    }
+
     ToggleSprint / toggle_sprint: Utility, Legit,
         "Keeps you sprinting whenever you walk forward, no key held" {}
 
@@ -1101,6 +1107,15 @@ modules! {
         "Binds a key that opens the client's mod menu" {
         KEY: "Open key", "Press while in a menu to open the mod menu",
             Key { default: Bound::Unbound };
+    }
+
+    ChatTranslator / chat_translator: Interface, Legit,
+        "Appends a machine translation under incoming chat messages, via a public HTTP API you choose. Chat text is sent to that API" {
+        TARGET: "Target language", "Two letter language code to translate into, e.g. en, de, zh",
+            Text { max_len: 8, default: "en", expand: false, hint: "en" };
+        API_URL: "API URL",
+            "Template with {q} for the text and {tl} for the target language; must answer Google translate_a style JSON",
+            Text { max_len: 200, default: "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={tl}&dt=t&q={q}", expand: false, hint: "https://..." };
     }
 
     ScreenshotManager / screenshot_manager: Interface, Legit,
