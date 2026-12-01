@@ -8,6 +8,7 @@ pub enum Value {
     Range(f32, f32),
     Choice(u8),
     Key(Bound),
+    Color(u32),
 }
 
 impl Value {
@@ -18,6 +19,7 @@ impl Value {
             Kind::Range { low, high, .. } => Value::Range(low, high),
             Kind::Enum { index, .. } => Value::Choice(index),
             Kind::Key { default } => Value::Key(default),
+            Kind::Color { default, .. } => Value::Color(default),
             Kind::List { .. } | Kind::Text { .. } | Kind::Button { .. } => return None,
         })
     }
@@ -29,6 +31,7 @@ impl Value {
             Value::Choice(c) => c as u64,
             Value::Range(lo, hi) => (lo.to_bits() as u64) << 32 | hi.to_bits() as u64,
             Value::Key(b) => b.to_bits() as u64,
+            Value::Color(c) => c as u64,
         }
     }
 
@@ -42,6 +45,7 @@ impl Value {
             }
             Kind::Enum { .. } => Value::Choice(choice(bits)),
             Kind::Key { .. } => Value::Key(Bound::from_bits(bits as u32)),
+            Kind::Color { .. } => Value::Color(bits as u32),
             Kind::List { .. } | Kind::Text { .. } | Kind::Button { .. } => return None,
         })
     }

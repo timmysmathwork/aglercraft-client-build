@@ -742,7 +742,7 @@ fn spawn_particles(
     if let (Some(atlas), Some(gui_assets)) = (&mut atlas.0, &gui_assets) {
         atlas.items = Some(gui_assets.atlas.clone());
     }
-    let status = gui.options.particles;
+    let status = crate::modules::visual::particle_status(gui.options.particles);
     let eye = view.camera_world;
     let world_arc = particle_world();
     let world = world_arc

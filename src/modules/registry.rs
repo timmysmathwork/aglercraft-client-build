@@ -6,6 +6,8 @@ use super::fullbright::FullbrightMode;
 use super::freecam::InputMode;
 use super::list::BitList;
 use super::nametags::{Health, Sizing};
+use super::visual::{CrossStyle, DayTime, WeatherMode};
+use crate::util::particles::ParticleStatus;
 use crate::gui::keybinds::Bound;
 use crate::lang::Key;
 use bevy::input::keyboard::KeyCode;
@@ -101,6 +103,10 @@ pub enum Kind {
     Key {
         default: Bound,
     },
+    Color {
+        default: u32,
+        alpha: bool,
+    },
     Button {
         text: &'static str,
         text_key: Key,
@@ -160,6 +166,8 @@ pub mod handle {
     pub struct Text(pub(in crate::modules) u16);
     #[derive(Clone, Copy)]
     pub struct Key(pub(in crate::modules) u16);
+    #[derive(Clone, Copy)]
+    pub struct Color(pub(in crate::modules) u16);
     #[derive(Clone, Copy)]
     pub struct Enum<T>(pub(in crate::modules) u16, PhantomData<T>);
 
@@ -902,5 +910,73 @@ modules! {
             Toggle { on: false };
         BACKGROUND: "Background", "Give the unpressed keys a dark fill",
             Toggle { on: true };
+    }
+
+    CustomCrosshair / custom_crosshair: Visual, Legit,
+        "Draws your own crosshair instead of the vanilla sprite" {
+        STYLE: "Style",
+            "Cross arms, a single dot, or a ring",
+            Enum<CrossStyle> { default: CrossStyle::Cross };
+        SIZE: "Size", "Length of the arms, or the dot or ring size",
+            Slider { min: 2.0, max: 20.0, value: 10.0, decimals: 0 };
+        THICKNESS: "Thickness", "Width of the arms or ring",
+            Slider { min: 1.0, max: 6.0, value: 2.0, decimals: 0 };
+        GAP: "Gap", "Empty space between the crosshair center and its arms",
+            Slider { min: 0.0, max: 10.0, value: 3.0, decimals: 0 };
+        COLOR: "Color", "Crosshair color, with opacity",
+            Color { default: 0xF2_F2_F2_FF, alpha: true };
+        OUTLINE: "Outline", "Draw a dark outline so the crosshair stands out on any background",
+            Toggle { on: true };
+        DYNAMIC: "Dynamic", "Widen the gap while your attack is recharging",
+            Toggle { on: true };
+    }
+
+    DamageTint / damage_tint: Visual, Legit,
+        "Flashes a full screen tint when you take damage, on top of the vanilla red vignette" {
+        COLOR: "Color", "Tint color and starting opacity",
+            Color { default: 0xE0_5A_5A_96, alpha: true };
+        DURATION: "Duration", "Seconds the tint takes to fade out",
+            Slider { min: 0.2, max: 2.0, value: 0.6, decimals: 2 };
+    }
+
+    HitColor / hit_color: Visual, Legit,
+        "Scales how strongly hurt entities flash red" {
+        STRENGTH: "Strength",
+            "Multiplier on the hurt flash: 0 hides it entirely, above 1 makes it stronger",
+            Slider { min: 0.0, max: 2.0, value: 1.0, decimals: 2 };
+    }
+
+    TimeChanger / time_changer: Visual, Legit,
+        "Draws the sky at a fixed time of day. The server's daylight cycle, mob spawning and block light are untouched" {
+        TIME: "Time", "Sky time to draw with",
+            Enum<DayTime> { default: DayTime::Day };
+    }
+
+    WeatherChanger / weather_changer: Visual, Legit,
+        "Draws a fixed weather. The server's real weather still governs gameplay; this only changes what you see and hear" {
+        WEATHER: "Weather", "Weather to draw with",
+            Enum<WeatherMode> { default: WeatherMode::Clear };
+    }
+
+    BossBarCustomizer / boss_bar_customizer: Visual, Legit,
+        "Resizes the boss bars at the top of the screen and toggles their titles" {
+        SCALE: "Scale", "Size multiplier for the whole boss bar",
+            Slider { min: 0.5, max: 2.0, value: 1.0, decimals: 2 };
+        TITLE: "Title", "Show the boss's name above its bar",
+            Toggle { on: true };
+    }
+
+    TabListCustomizer / tab_list_customizer: Visual, Legit,
+        "Shows latency numbers in the player list and toggles the ping icons" {
+        PING_NUMBERS: "Ping numbers", "Write each player's server-reported latency in milliseconds",
+            Toggle { on: true };
+        ICONS: "Ping icons", "Show the signal bars icon",
+            Toggle { on: true };
+    }
+
+    CustomParticles / custom_particles: Visual, Legit,
+        "Overrides the particle density while enabled" {
+        STATUS: "Density", "All particles, a reduced set, or only the essential ones",
+            Enum<ParticleStatus> { default: ParticleStatus::All };
     }
 }

@@ -177,7 +177,7 @@ impl FrameView {
         self.main_hand_left = s.skin_prefs.main_hand_left;
         self.entities = session.entities.clone();
         self.item_pickups = session.item_pickups.clone();
-        self.game_time = session.game_time;
+        self.game_time = crate::modules::visual::game_time_override(session.game_time);
         let here = |at: &Option<azalea_core::position::GlobalPos>| {
             at.as_ref()
                 .filter(|at| crate::renderer::dimension::is_current_level(&at.dimension))

@@ -320,11 +320,13 @@ static RAIN_LEVEL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::
 static THUNDER_LEVEL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 pub fn rain_level() -> f32 {
-    f32::from_bits(RAIN_LEVEL.load(std::sync::atomic::Ordering::Relaxed))
+    let base = f32::from_bits(RAIN_LEVEL.load(std::sync::atomic::Ordering::Relaxed));
+    crate::modules::visual::weather_rain(base)
 }
 
 pub fn thunder_level() -> f32 {
-    f32::from_bits(THUNDER_LEVEL.load(std::sync::atomic::Ordering::Relaxed)) * rain_level()
+    let base = f32::from_bits(THUNDER_LEVEL.load(std::sync::atomic::Ordering::Relaxed)) * rain_level();
+    crate::modules::visual::weather_thunder(base)
 }
 
 fn clamp_level(level: f32) -> f32 {

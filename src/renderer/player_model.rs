@@ -1708,7 +1708,9 @@ fn player_lit(
         tint: [1.0; 4],
         light: crate::renderer::lightmap::entity_light_in(lm, light, eye, false),
         dirs,
-        overlay_alpha: crate::entities::hurt_overlay_alpha(sample.has_red_overlay),
+        overlay_alpha: crate::modules::visual::hit_strength(crate::entities::hurt_overlay_alpha(
+            sample.has_red_overlay,
+        )),
         overlay_white: false,
     }
 }

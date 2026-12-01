@@ -231,6 +231,7 @@ pub fn draw(
 
     let (vw, vh) = (ctx.vw, ctx.vh);
     crate::modules::combat_hud::draw_hit_indicator(p, vw, vh);
+    crate::modules::visual::draw_damage_tint(p, vw, vh);
     #[cfg(lua_mods)]
     crate::modules::script::draw_hud(p, vw, vh);
     let editing = hud.editing();

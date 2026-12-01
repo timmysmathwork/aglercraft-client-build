@@ -471,6 +471,16 @@ fn set(c: &mut Call) {
             let max = crate::modules::registry::typed_max(slot as usize, max);
             number(&word).map(|x| s.set_value(slot, Value::Num(x.clamp(min, max))))
         }
+        Kind::Color { .. } => {
+            let text = word.trim().trim_start_matches('#').to_string();
+            u32::from_str_radix(&text, 16)
+                .ok()
+                .map(|v| {
+                    let v = if text.len() == 6 { v << 8 | 0xFF } else { v };
+                    s.set_value(slot, Value::Color(v))
+                })
+                .ok_or_else(|| "use an RRGGBBAA hex color, e.g. F2F2F2FF".to_string())
+        }
         Kind::Range { min, max, .. } => {
             let pair = match word.split_once("..") {
                 Some((a, b)) => Some((a.to_string(), b.to_string())),

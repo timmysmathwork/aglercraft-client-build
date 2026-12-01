@@ -130,6 +130,7 @@ fn value_nodes(b: &mut B, kind: Kind) -> Vec<usize> {
             vec![b.arg(tr!("commands.arg.value"), number, true, vec![])]
         }
         Kind::Range { .. } => vec![b.arg(tr!("commands.arg.range"), greedy(), true, vec![])],
+        Kind::Color { .. } => vec![b.arg(tr!("commands.arg.value"), greedy(), true, vec![])],
         Kind::Enum { options, keys, .. } => {
             let mut out = Vec::new();
             for (i, o) in options.iter().enumerate() {

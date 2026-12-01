@@ -79,7 +79,7 @@ fn is_old_default(v: &Json, old: Value) -> bool {
                 if a0.as_f64().is_some_and(|a| near(a, lo)) && a1.as_f64().is_some_and(|a| near(a, hi)))
         }),
         Value::Bool(b) => v.as_bool() == Some(b),
-        Value::Choice(_) | Value::Key(_) => false,
+        Value::Choice(_) | Value::Key(_) | Value::Color(_) => false,
     }
 }
 
@@ -175,6 +175,15 @@ fn read_setting(s: &Store, idx: usize, kind: Kind, v: &Json) {
                 s.set_value(idx, Value::Key(Bound::from_serialized_name(name)));
             }
         }
+        Kind::Color { .. } => {
+            let parsed = v
+                .as_str()
+                .and_then(parse_hex)
+                .or_else(|| v.as_u64().map(|x| x as u32));
+            if let Some(c) = parsed {
+                s.set_value(idx, Value::Color(c));
+            }
+        }
         #[cfg(lua_mods)]
         Kind::List { list } if list.inline => {
             if let Some(a) = v.as_array() {
@@ -226,6 +235,11 @@ fn document(s: &Store) -> String {
 }
 
 fn write_setting(s: &Store, slot: usize, kind: Kind) -> Option<Json> {
+    if matches!(kind, Kind::Color { .. })
+        && let Some(Some(Value::Color(c))) = Some(s.value(slot))
+    {
+        return Some(Json::String(format!("{c:08X}")));
+    }
     let value = s.value(slot);
     if value.is_some() && value == Value::default_of(kind) {
         return None;
@@ -311,5 +325,15 @@ fn load_list(l: &BitList, root: &Map<String, Json>) {
                 l.set_enabled(i, !l.default_on(i));
             }
         }
+    }
+}
+
+fn parse_hex(text: &str) -> Option<u32> {
+    let text = text.trim().trim_start_matches('#');
+    let value = u32::from_str_radix(text, 16).ok()?;
+    match text.len() {
+        8 => Some(value),
+        6 => Some(value << 8 | 0xFF),
+        _ => None,
     }
 }

@@ -450,6 +450,15 @@ pub fn hide(state: &mut TabListState) {
 }
 
 fn ping_icon(p: &mut Painter, slot_width: f32, xo: f32, yo: f32, latency: i32) {
+    if crate::modules::visual::ping_numbers() && latency >= 0 {
+        let text = format!("{latency}");
+        let w = p.atlas.font.width_str(&text);
+        let dx = if crate::modules::visual::ping_icons() { 13.0 } else { 2.0 };
+        p.text_plain(&text, xo + slot_width - w - dx, yo + 1.0, 0xFF_AA_AA_AA, true);
+    }
+    if !crate::modules::visual::ping_icons() {
+        return;
+    }
     let sprite = match latency {
         l if l < 0 => "icon/ping_unknown",
         l if l < 150 => "icon/ping_5",

@@ -1520,6 +1520,9 @@ impl ClickGuiState {
                     ENUM_H
                 }
             }
+            Kind::Color { alpha, .. } => {
+                12.0 + if alpha { 4.0 } else { 3.0 } * 1.0 * CHANNEL_H
+            }
             Kind::List { .. } => LIST_H,
             Kind::Text { .. } => TEXTBOX_ROW_H,
             Kind::Key { .. } | Kind::Button { .. } => BIND_H,
@@ -1856,6 +1859,12 @@ impl ClickGuiState {
                     let v = self.toggle(p, ui, ix, sy, iw, name, on, active);
                     if v != on {
                         store().set_value(slot, Value::Bool(v));
+                    }
+                }
+                (Kind::Color { alpha, .. }, Some(Value::Color(c))) => {
+                    let v = self.color_picker(p, ui, ix, sy, iw, name, c, alpha, ctl, active);
+                    if v != c {
+                        store().set_value(slot, Value::Color(v));
                     }
                 }
                 (
@@ -3134,6 +3143,61 @@ impl ClickGuiState {
         knob(p, x + w * fl, ty);
         knob(p, x + w * fh, ty);
         (lo, hi)
+    }
+
+    #[allow(clippy::too_many_arguments, reason = "one widget, flat arguments")]
+    fn color_picker(
+        &mut self,
+        p: &mut Painter,
+        ui: &Ui,
+        x: f32,
+        y: f32,
+        w: f32,
+        name: &str,
+        color: u32,
+        alpha: bool,
+        id: Control,
+        active: bool,
+    ) -> u32 {
+        let look = self.look;
+        let channels = if alpha { 4 } else { 3 };
+        let swatch = 14.0_f32;
+        p.rounded_rect(
+            x + w - swatch,
+            y + 1.0,
+            swatch,
+            9.0,
+            2.0,
+            0xFF00_0000 | (color >> 8) & 0x00_FF_FF_FF,
+        );
+        self.label(p, name, x, y + 1.0, w - swatch - 6.0, look.text());
+
+        let shifts = [24u32, 16, 8, 0];
+        let names = ["R", "G", "B", "A"];
+        let mut c = color;
+        for i in 0..channels {
+            let row_y = y + 12.0 + i as f32 * CHANNEL_H;
+            let byte = ((c >> shifts[i]) & 0xFF) as f32;
+            let mut v = byte;
+            if self.grab(ui, id, i as u8, x, w, row_y, active)
+                && let Some(t) = self.track_t(ui, x, w)
+            {
+                v = track_value(t, 0.0, 255.0, false).round();
+            }
+            let v = v.clamp(0.0, 255.0);
+            c = (c & !(0xFF << shifts[i])) | ((v as u32) << shifts[i]);
+
+            self.label(p, names[i], x, row_y + 1.0, 12.0, look.text_dim());
+            let tx = x + 14.0;
+            let tw = w - 14.0;
+            let ty = row_y + TRACK_Y;
+            let f = (v / 255.0).clamp(0.0, 1.0);
+            p.rounded_rect(tx, ty, tw, TRACK_H, TRACK_H * 0.5, look.track());
+            let fill_rgb = 0x60_00_00_00 | (c >> 8);
+            p.rounded_rect(tx, ty, tw * f, TRACK_H, TRACK_H * 0.5, fill_rgb);
+            knob(p, tx + tw * f, ty);
+        }
+        c
     }
 
     #[allow(clippy::too_many_arguments, reason = "one widget, flat arguments")]

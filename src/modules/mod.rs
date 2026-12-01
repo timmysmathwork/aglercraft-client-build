@@ -31,6 +31,7 @@ pub mod sent;
 pub mod sneak;
 pub mod special;
 mod turn;
+pub mod visual;
 #[cfg(feature = "click_gui")]
 mod store;
 #[cfg(not(feature = "click_gui"))]

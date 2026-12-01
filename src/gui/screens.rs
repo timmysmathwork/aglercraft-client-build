@@ -1127,13 +1127,15 @@ fn draw_hud(
     crate::gui::screen_effects::draw_portal(p, screen_effects, vw, vh);
     crate::gui::screen_effects::draw_confusion(p, screen_effects, vw, vh);
 
-    p.sprite(
-        "hud/crosshair",
-        ((vw - 15.0) / 2.0).floor(),
-        ((vh - 15.0) / 2.0).floor(),
-        15.0,
-        15.0,
-    );
+    if !crate::modules::visual::draw_crosshair(p, vw, vh, snap) {
+        p.sprite(
+            "hud/crosshair",
+            ((vw - 15.0) / 2.0).floor(),
+            ((vh - 15.0) / 2.0).floor(),
+            15.0,
+            15.0,
+        );
+    }
 
     draw_attack_indicator(p, vw, vh, snap);
 

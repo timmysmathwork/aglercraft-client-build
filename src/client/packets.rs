@@ -128,6 +128,7 @@ pub(crate) fn handle_packet(
             .replace(p.health);
         if last.is_some_and(|health| p.health < health) {
             crate::modules::combat_hud::note_damaged();
+            crate::modules::visual::note_damage();
             if let Some(anim) = anim_states().lock().unwrap().get_mut(&LOCAL_ANIM_ID) {
                 anim.hurt();
             }

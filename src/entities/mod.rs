@@ -214,7 +214,8 @@ fn fuse_flash_alpha(st: &EntityState, spec: &RenderSpec) -> Option<f32> {
 }
 
 fn overlay_alpha(st: &EntityState, spec: &RenderSpec) -> f32 {
-    fuse_flash_alpha(st, spec).unwrap_or_else(|| hurt_overlay_alpha(st.has_red_overlay))
+    fuse_flash_alpha(st, spec)
+        .unwrap_or_else(|| crate::modules::visual::hit_strength(hurt_overlay_alpha(st.has_red_overlay)))
 }
 
 pub fn no_fuse_flash(_st: &EntityState) -> bool {
