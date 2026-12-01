@@ -34,7 +34,7 @@ Builds for Linux, Android and Windows are on the [releases page](https://github.
 ```sh
 git clone https://github.com/torch-client/torch-client.git
 cd torch-client
-cargo build --release --features click_gui,shader_support,audio,explore_modrinth,lua_mods,tutorial,seed_cracker
+cargo build --release --features click_gui,shader_support,audio,explore_modrinth,lua_mods,tutorial
 ```
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md#feature-system) to find out more about the projects cargo features
