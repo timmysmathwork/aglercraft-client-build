@@ -106,5 +106,7 @@
   "options.DayTime.Midnight": "Midnight",
   "options.WeatherMode.Clear": "Clear",
   "options.WeatherMode.Rain": "Rain",
-  "options.WeatherMode.Thunder": "Thunder"
+  "options.WeatherMode.Thunder": "Thunder",
+  "options.MenuBackground.Panorama": "Panorama",
+  "options.MenuBackground.Dirt": "Dirt"
 }

@@ -52,7 +52,10 @@ pub(crate) fn hands_off(st: &crate::session::SharedState) -> bool {
 }
 
 #[cfg_attr(not(feature = "click_gui"), allow(dead_code))]
-pub fn builtin_button(_ix: registry::ModuleIx, _key: &'static str, _now: f32) -> ButtonAction {
+pub fn builtin_button(ix: registry::ModuleIx, key: &'static str, _now: f32) -> ButtonAction {
+    if ix == registry::ModuleIx::from(registry::Id::ScreenshotManager) && key == "open_folder" {
+        crate::modules::extras::open_screenshot_folder();
+    }
     ButtonAction::None
 }
 

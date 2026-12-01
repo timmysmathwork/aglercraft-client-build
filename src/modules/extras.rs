@@ -6,7 +6,16 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::Duration;
 
-use super::registry::{self, Id};
+use super::registry::{self, Id, options};
+use crate::gui::keybinds::Bound;
+
+options! {
+    /// Menu backdrop style.
+    pub enum MenuBackground {
+        Panorama = "Panorama",
+        Dirt = "Dirt",
+    }
+}
 use super::store;
 use crate::gui::Snapshot;
 use crate::gui::painter::Painter;
@@ -355,4 +364,101 @@ pub fn draw_item_durability(p: &mut Painter, snap: &Snapshot) {
 
 pub fn memory_hud_on() -> bool {
     store().enabled(Id::MemoryUsage)
+}
+
+
+// ===== chunk optimizer =====
+
+/// Scales the per-frame section mesh upload budget.
+pub fn chunk_budget(verts: usize, sections: usize) -> (usize, usize) {
+    let s = store();
+    if !s.enabled(Id::ChunkOptimizer) {
+        return (verts, sections);
+    }
+    let f = s.num(registry::chunk_optimizer::BUDGET).clamp(0.1, 1.0);
+    (
+        (verts as f32 * f).max(1.0) as usize,
+        (sections as f32 * f).max(1.0) as usize,
+    )
+}
+
+// ===== FPS optimizer (adaptive render scale) =====
+
+static EMA_MS: AtomicU64 = AtomicU64::new(0);
+
+pub fn fps_adaptive_scale(scale: f32, frame_ms: f32) -> f32 {
+    let s = store();
+    if !s.enabled(Id::FpsOptimizer) || frame_ms <= 0.0 {
+        return scale;
+    }
+    let target = s.num(registry::fps_optimizer::TARGET_FPS).clamp(15.0, 240.0);
+    let min = s.num(registry::fps_optimizer::MIN_SCALE).clamp(0.25, 1.0);
+    let mut ema = f32::from_bits(EMA_MS.load(Relaxed) as u32);
+    ema = if ema <= 0.0 { frame_ms } else { ema + (frame_ms - ema) * 0.1 };
+    EMA_MS.store(ema.to_bits() as u64, Relaxed);
+    let target_ms = 1000.0 / target;
+    if ema > target_ms * 1.15 {
+        (scale * 0.95).max(min)
+    } else if ema < target_ms * 0.85 {
+        (scale * 1.03).min(1.0)
+    } else {
+        scale
+    }
+}
+
+// ===== hud editor / mod menu keys =====
+
+fn key_just(keys: &bevy::input::ButtonInput<bevy::input::keyboard::KeyCode>, buttons: &bevy::input::ButtonInput<bevy::input::mouse::MouseButton>, bound: Bound) -> bool {
+    match bound {
+        Bound::Key(k) => keys.just_pressed(k),
+        Bound::Mouse(m) => buttons.just_pressed(m),
+        Bound::Unbound => false,
+    }
+}
+
+pub fn hud_editor_just(
+    keys: &bevy::input::ButtonInput<bevy::input::keyboard::KeyCode>,
+    buttons: &bevy::input::ButtonInput<bevy::input::mouse::MouseButton>,
+) -> bool {
+    let s = store();
+    s.enabled(Id::HudEditor) && key_just(keys, buttons, s.key(registry::hud_editor::KEY))
+}
+
+pub fn mod_menu_just(
+    keys: &bevy::input::ButtonInput<bevy::input::keyboard::KeyCode>,
+    buttons: &bevy::input::ButtonInput<bevy::input::mouse::MouseButton>,
+) -> bool {
+    let s = store();
+    s.enabled(Id::ModMenu) && key_just(keys, buttons, s.key(registry::mod_menu::KEY))
+}
+
+// ===== screenshots =====
+
+pub fn open_screenshot_folder() {
+    let dir = crate::platform::screenshot::dir();
+    let _ = std::thread::Builder::new()
+        .name("open-screenshots".into())
+        .spawn(move || {
+            crate::platform::url::open_folder(&dir);
+        });
+}
+
+// ===== main menu =====
+
+pub fn menu_dirt() -> bool {
+    let s = store();
+    s.enabled(Id::MainMenu)
+        && s.choice(registry::main_menu::BACKGROUND) == MenuBackground::Dirt
+}
+
+// ===== custom chat =====
+
+/// `alpha` is the vanilla background alpha byte; the module scales it.
+pub fn chat_bg(alpha: u32) -> u32 {
+    let s = store();
+    if !s.enabled(Id::CustomChat) {
+        return alpha << 24;
+    }
+    let a = (alpha as f32 * s.num(registry::custom_chat::OPACITY).clamp(0.0, 1.0)) as u32;
+    a << 24
 }

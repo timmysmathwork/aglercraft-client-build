@@ -1212,7 +1212,7 @@ fn draw_input(p: &mut Painter, chat: &mut ChatState, ctx: &ScreenCtx) {
     let wrapped = font.wrap(&spans, max);
     let h = wrapped.len() as f32 * LINE_HEIGHT + 2.0;
     let top = chat_base(ctx) - 14.0 - h - 1.0;
-    p.fill(2.0, top, ctx.vw - 4.0, h, 0xC0000000);
+    p.fill(2.0, top, ctx.vw - 4.0, h, crate::modules::extras::chat_bg(0xC0));
     for (i, line) in wrapped.iter().enumerate() {
         p.text(line, 4.0, top + 1.0 + i as f32 * LINE_HEIGHT, true);
     }

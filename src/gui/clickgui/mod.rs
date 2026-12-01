@@ -991,6 +991,20 @@ impl ClickGuiState {
         }
     }
 
+    /// Opens the GUI straight onto the script mods tab.
+    pub fn open_to_mods(&mut self) {
+        #[cfg(lua_mods)]
+        {
+            self.tab = Tab::Mods;
+            self.mod_explore = false;
+        }
+        #[cfg(not(lua_mods))]
+        {
+            self.tab = Tab::Modules;
+        }
+        self.opened();
+    }
+
     pub fn escape(&mut self) -> bool {
         #[cfg(lua_mods)]
         self.sync_scripts();

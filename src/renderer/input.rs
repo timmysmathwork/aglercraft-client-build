@@ -1468,7 +1468,8 @@ pub(super) fn toggle_screen(
 
     #[cfg(feature = "hud_editor")]
     {
-        let hud_key = state.keybinds.just(Action::HudEditor, &keys, &buttons);
+        let hud_key = state.keybinds.just(Action::HudEditor, &keys, &buttons)
+            || crate::modules::extras::hud_editor_just(&keys, &buttons);
         if state.screen == Screen::HudEditor {
             let escape =
                 (state.keybinds.escape_pressed(&keys) || field_escape) && !state.hud_state.escape();
@@ -1488,6 +1489,14 @@ pub(super) fn toggle_screen(
                 &mut windows,
                 &buttons,
             );
+            return;
+        }
+        if crate::modules::extras::mod_menu_just(&keys, &buttons)
+            && (state.screen == Screen::None || state.screen_is_menu())
+        {
+            state.clickgui.open_to_mods();
+            state.clickgui_parent = state.screen;
+            enter_screen(Screen::ClickGui, &mut state, &shared, &mut windows, &buttons);
             return;
         }
     }

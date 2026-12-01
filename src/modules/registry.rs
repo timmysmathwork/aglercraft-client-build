@@ -6,6 +6,7 @@ use super::fullbright::FullbrightMode;
 use super::freecam::InputMode;
 use super::list::BitList;
 use super::nametags::{Health, Sizing};
+use super::extras::MenuBackground;
 use super::visual::{CrossStyle, DayTime, WeatherMode};
 use crate::util::particles::ParticleStatus;
 use crate::gui::keybinds::Bound;
@@ -1041,5 +1042,49 @@ modules! {
         "Skips rendering entities farther than the chosen distance; they are still simulated and visible in world maps" {
         DISTANCE: "Distance", "Entities beyond this many blocks are not drawn",
             Slider { min: 16.0, max: 512.0, value: 128.0, decimals: 0 };
+    }
+
+    ChunkOptimizer / chunk_optimizer: Performance, Legit,
+        "Caps how many chunk section meshes upload per frame, trading world loading speed for steadier frame times" {
+        BUDGET: "Budget", "Share of the normal per-frame mesh upload budget to allow",
+            Slider { min: 0.1, max: 1.0, value: 1.0, decimals: 2 };
+    }
+
+    FpsOptimizer / fps_optimizer: Performance, Legit,
+        "Eases the render resolution down while frame times miss the target, and back up when there is headroom" {
+        TARGET_FPS: "Target FPS", "Frame rate the optimizer aims for",
+            Slider { min: 30.0, max: 240.0, value: 60.0, decimals: 0 };
+        MIN_SCALE: "Minimum scale", "Lowest render resolution share it may drop to",
+            Slider { min: 0.25, max: 1.0, value: 0.5, decimals: 2 };
+    }
+
+    MainMenu / main_menu: Interface, Legit,
+        "Chooses what draws behind the menus" {
+        BACKGROUND: "Background", "The rotating panorama or the classic dirt tile",
+            Enum<MenuBackground> { default: MenuBackground::Panorama };
+    }
+
+    CustomChat / custom_chat: Interface, Legit,
+        "Adjusts the chat history's background" {
+        OPACITY: "Opacity", "Multiplier on the chat history background",
+            Slider { min: 0.0, max: 1.0, value: 1.0, decimals: 2 };
+    }
+
+    HudEditor / hud_editor: Interface, Legit,
+        "Binds a key that opens the HUD editor straight from a menu" {
+        KEY: "Open key", "Press while in a menu to open the HUD editor",
+            Key { default: Bound::Unbound };
+    }
+
+    ModMenu / mod_menu: Interface, Legit,
+        "Binds a key that opens the client's mod menu" {
+        KEY: "Open key", "Press while in a menu to open the mod menu",
+            Key { default: Bound::Unbound };
+    }
+
+    ScreenshotManager / screenshot_manager: Interface, Legit,
+        "Opens the folder where your screenshots are saved" {
+        FOLDER: "Open Folder", "Reveal the screenshots folder in your file manager",
+            Button { text: "Open Folder", key: "open_folder" };
     }
 }

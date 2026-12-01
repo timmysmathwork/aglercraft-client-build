@@ -1004,8 +1004,9 @@ fn poll_shared_state(
     } else {
         (max_verts, max_sections)
     };
-    let mut verts = max_verts;
-    let mut sections = max_sections;
+    let budget = crate::modules::extras::chunk_budget(max_verts, max_sections);
+    let mut verts = budget.0;
+    let mut sections = budget.1;
     let mut pending = take_budgeted(&mut state.session.pending_edits, &mut verts, &mut sections);
     let streamed = take_budgeted(&mut state.session.pending_chunks, &mut verts, &mut sections);
     pacer.admitted(max_verts - verts);

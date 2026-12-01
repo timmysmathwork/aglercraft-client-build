@@ -1,6 +1,10 @@
 use crate::gui::painter::Painter;
 
 pub fn background(p: &mut Painter, vw: f32, vh: f32) {
+    if crate::modules::extras::menu_dirt() {
+        dirt_background(p, vw, vh);
+        return;
+    }
     p.sprite("menu_background", 0.0, 0.0, vw, vh);
 }
 
