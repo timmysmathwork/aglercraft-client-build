@@ -20,6 +20,7 @@ pub(crate) fn install_block_change_hook() {
         azalea_world::block_change::set_block_change_hook(Box::new(|pos, old, new| {
             crate::blockentities::feed::on_block_change(pos, new);
 
+            #[cfg(lua_mods)]
             {
                 crate::modules::script::ghost::block_changed(pos.x, pos.y, pos.z);
                 crate::modules::script::block_changed(pos.x, pos.z);

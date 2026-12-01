@@ -11,11 +11,17 @@ use crate::gui::painter::Painter;
 use crate::lang::Key;
 use crate::util::particles::ParticleStatus;
 
+#[cfg(feature = "click_gui")]
 pub(super) fn color(slot: usize) -> u32 {
     match store().value(slot) {
         Some(Value::Color(c)) => c,
         _ => 0xF2_F2_F2_FF,
     }
+}
+
+#[cfg(not(feature = "click_gui"))]
+pub(super) fn color(_slot: usize) -> u32 {
+    0xF2_F2_F2_FF
 }
 
 /// RRGGBBAA storage format -> AARRGGBB draw format.

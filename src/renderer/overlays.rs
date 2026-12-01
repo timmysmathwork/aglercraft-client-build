@@ -773,7 +773,6 @@ fn put_esp_buffers(
 #[cfg(feature = "click_gui")]
 type EspTarget = ([f64; 3], [f32; 2], [u8; 3]);
 
-#[cfg(feature = "click_gui")]
 #[allow(clippy::too_many_arguments, reason = "a Bevy system's parameters")]
 pub(super) fn update_chunk_borders(
     view: Res<FrameView>,

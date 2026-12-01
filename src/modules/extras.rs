@@ -462,3 +462,43 @@ pub fn chat_bg(alpha: u32) -> u32 {
     let a = (alpha as f32 * s.num(registry::custom_chat::OPACITY).clamp(0.0, 1.0)) as u32;
     a << 24
 }
+
+
+// ===== HUD element gates =====
+
+pub fn coordinates_on() -> bool {
+    store().enabled(Id::CoordinatesHud)
+}
+
+pub fn coords_precision() -> f32 {
+    let s = store();
+    if s.enabled(Id::CoordinatesHud) {
+        s.num(registry::coordinates_hud::PRECISION)
+    } else {
+        2.0
+    }
+}
+
+pub fn direction_on() -> bool {
+    store().enabled(Id::DirectionHud)
+}
+
+pub fn fps_counter_on() -> bool {
+    store().enabled(Id::FpsCounter)
+}
+
+pub fn potion_on() -> bool {
+    store().enabled(Id::PotionHud)
+}
+
+// ===== sky customizer =====
+
+/// Keeps the sky drawn clear while it rains; rain and its sound stay.
+pub fn sky_rain(rain: f32) -> f32 {
+    let s = store();
+    if s.enabled(Id::SkyCustomizer) && s.flag(registry::sky_customizer::CLEAR_SKY) {
+        0.0
+    } else {
+        rain
+    }
+}

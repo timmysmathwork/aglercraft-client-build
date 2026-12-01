@@ -1491,6 +1491,7 @@ pub(super) fn toggle_screen(
             );
             return;
         }
+        #[cfg(feature = "click_gui")]
         if crate::modules::extras::mod_menu_just(&keys, &buttons)
             && (state.screen == Screen::None || state.screen_is_menu())
         {

@@ -3122,7 +3122,7 @@ pub fn run(
         .add_systems(Update, sync_mouse_options.before(mouse_look))
         .add_systems(Update, sync_lighting_enabled)
         .add_systems(Update, sync_cutout_leaves)
-        .add_systems(Update, toggle_screen.after(apply_gui_nav))
+        .add_systems(Update, (module_autosave, toggle_screen.after(apply_gui_nav)))
         .add_systems(
             Update,
             mouse_look
@@ -3582,5 +3582,13 @@ mod tests {
 fn disable_gpu_clustering(settings: Option<ResMut<GlobalClusterSettings>>) {
     if let Some(mut settings) = settings {
         settings.gpu_clustering = None;
+    }
+}
+
+fn module_autosave(mut due: Local<Option<crate::platform::time::Instant>>) {
+    let now = crate::platform::time::Instant::now();
+    if due.is_none_or(|t| now.duration_since(t).as_secs_f32() >= 5.0) {
+        *due = Some(now);
+        crate::modules::flush_changed();
     }
 }

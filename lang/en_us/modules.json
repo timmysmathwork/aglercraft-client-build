@@ -972,5 +972,19 @@
   "modules.mod_menu.KEY.tip": "Press while in a menu to open the mod menu",
   "modules.screenshot_manager.FOLDER.text": "Open Folder",
   "modules.screenshot_manager.FOLDER.name": "Open Folder",
-  "modules.screenshot_manager.FOLDER.tip": "Reveal the screenshots folder in your file manager"
+  "modules.screenshot_manager.FOLDER.tip": "Reveal the screenshots folder in your file manager",
+  "modules.coordinates_hud.name": "Coordinates HUD",
+  "modules.coordinates_hud.desc": "Shows your position in the HUD extras",
+  "modules.direction_hud.name": "Direction HUD",
+  "modules.direction_hud.desc": "Shows the compass direction you are facing",
+  "modules.fps_counter.name": "FPS Counter",
+  "modules.fps_counter.desc": "Shows your frame rate in the HUD extras",
+  "modules.potion_hud.name": "Potion HUD",
+  "modules.potion_hud.desc": "Shows your active effects as icons in the top right",
+  "modules.sky_customizer.name": "Sky Customizer",
+  "modules.sky_customizer.desc": "Draws a clear sky even while it rains",
+  "modules.coordinates_hud.PRECISION.name": "Precision",
+  "modules.coordinates_hud.PRECISION.tip": "Digits after the decimal point on each axis",
+  "modules.sky_customizer.CLEAR_SKY.name": "Clear sky in rain",
+  "modules.sky_customizer.CLEAR_SKY.tip": "Keep the daytime sky color while it rains"
 }

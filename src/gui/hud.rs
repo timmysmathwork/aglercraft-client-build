@@ -257,11 +257,12 @@ pub fn draw(
     let gamemode = gamemode_name(info.gamemode);
     let inline_tag =
         hud.place(ElementId::Gamemode) == Place::Fixed && hud.shown(ElementId::Gamemode);
-    if hud.shown(ElementId::Coords) {
+    if hud.shown(ElementId::Coords) && crate::modules::extras::coordinates_on() {
+        let prec = crate::modules::extras::coords_precision() as usize;
         let mut l = line(
             format!(
-                "XYZ: {:.2} / {:.2} / {:.2}",
-                info.pos[0], info.pos[1], info.pos[2]
+                "XYZ: {:.*} / {:.*} / {:.*}",
+                prec, info.pos[0], prec, info.pos[1], prec, info.pos[2]
             ),
             TEXT_COLOR,
             width(WIDEST_XYZ),
@@ -278,7 +279,7 @@ pub fn draw(
         let w = width("[") + widest_gamemode + width("]");
         put(ElementId::Gamemode, line(format!("[{gamemode}]"), GOLD, w));
     }
-    if hud.shown(ElementId::Direction) {
+    if hud.shown(ElementId::Direction) && crate::modules::extras::direction_on() {
         let text = |d: Direction| format!("Direction: {} ({})", d.name(), facing_towards(d));
         let w =
             width("Direction: ")
@@ -303,7 +304,11 @@ pub fn draw(
             .to_owned();
         put(ElementId::Status, line(text, STATUS_COLOR, 0.0));
     }
-    if (show_fps || editing) && hud.shown(ElementId::Fps) {
+    if (show_fps
+        || editing
+        || (crate::modules::extras::fps_counter_on() && info.in_world))
+        && hud.shown(ElementId::Fps)
+    {
         let mut l = line(
             crate::lang::trf!("hud.fps", format_args!("{:.0}", info.fps.max(0.0))),
             TEXT_COLOR,
@@ -1394,6 +1399,9 @@ pub fn draw_effects(
     ctx: &ScreenCtx,
     effects: &[crate::play::mob_effects::MobEffectInstance],
 ) {
+    if !crate::modules::extras::potion_on() {
+        return;
+    }
     let mut beneficial_count = 0u32;
     let mut harmful_count = 0u32;
     for effect in crate::play::mob_effects::sorted(effects).into_iter().rev() {

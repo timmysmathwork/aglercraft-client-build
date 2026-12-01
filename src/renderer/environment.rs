@@ -300,7 +300,10 @@ pub fn apply_weather(sky: &mut SkyState, rain: f32, thunder: f32) {
     }
     let rain_level = rain - thunder;
     if rain_level > 0.0 {
-        RAIN.apply(sky, rain_level);
+        let shown = crate::modules::extras::sky_rain(rain_level);
+        if shown > 0.0 {
+            RAIN.apply(sky, shown);
+        }
     }
     if thunder > 0.0 {
         THUNDER.apply(sky, thunder);

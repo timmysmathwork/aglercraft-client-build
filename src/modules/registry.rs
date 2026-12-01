@@ -981,6 +981,27 @@ modules! {
             Enum<ParticleStatus> { default: ParticleStatus::All };
     }
 
+    CoordinatesHud / coordinates_hud: PvpHud, Legit,
+        "Shows your position in the HUD extras" {
+        PRECISION: "Precision", "Digits after the decimal point on each axis",
+            Slider { min: 0.0, max: 4.0, value: 2.0, decimals: 0 };
+    }
+
+    DirectionHud / direction_hud: PvpHud, Legit,
+        "Shows the compass direction you are facing in the HUD extras" {}
+
+    FpsCounter / fps_counter: PvpHud, Legit,
+        "Shows your frame rate in the HUD extras, independent of the video settings toggle" {}
+
+    PotionHud / potion_hud: PvpHud, Legit,
+        "Shows your active effects as icons in the top right corner" {}
+
+    SkyCustomizer / sky_customizer: Visual, Legit,
+        "Draws a clear sky even while it rains; rain, its sound and gameplay are untouched" {
+        CLEAR_SKY: "Clear sky in rain", "Keep the daytime sky color while it rains",
+            Toggle { on: true };
+    }
+
     ToggleSprint / toggle_sprint: Utility, Legit,
         "Keeps you sprinting whenever you walk forward, no key held" {}
 
