@@ -12,7 +12,7 @@
   "install.singleplayer": "Singleplayer",
   "install.saved": "Saved",
   "install.import": "Import assets file",
-  "install.import_detail": "From another Torch page",
+  "install.import_detail": "From another that1client page",
   "install.from_file": "From the imported file",
   "install.language_applied": "Language applied",
   "install.ready_for_jar": "Ready. Continue gets the jar",
@@ -47,7 +47,7 @@
   "install.fail.sound_fetch": "A sound could not be fetched",
   "install.fail.sound_damaged": "A sound arrived damaged",
   "install.fail.unmountable": "The assets could not be read",
-  "install.refused.not_ours": "Failed. Not a Torch assets file",
+  "install.refused.not_ours": "Failed. Not a that1client assets file",
   "install.refused.not_for": "Failed. Not made for %s",
   "install.refused.made_for": "Failed. Made for %s not %s",
   "install.refused.empty": "Failed. The file holds nothing"

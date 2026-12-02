@@ -12,7 +12,7 @@
   "install.singleplayer": "Одиночная игра",
   "install.saved": "Сохранено",
   "install.import": "Импортировать файл ресурсов",
-  "install.import_detail": "С другой страницы Torch",
+  "install.import_detail": "С другой страницы that1client",
   "install.from_file": "Из импортированного файла",
   "install.language_applied": "Язык применён",
   "install.ready_for_jar": "Готово. Осталось скачать jar",
@@ -47,7 +47,7 @@
   "install.fail.sound_fetch": "Не удалось скачать звук",
   "install.fail.sound_damaged": "Скачанный звук повреждён",
   "install.fail.unmountable": "Не удаётся прочитать ресурсы",
-  "install.refused.not_ours": "Ошибка. Это не файл ресурсов Torch",
+  "install.refused.not_ours": "Ошибка. Это не файл ресурсов that1client",
   "install.refused.not_for": "Ошибка. Файл не для версии %s",
   "install.refused.made_for": "Ошибка. Файл для %s. Нужна версия %s",
   "install.refused.empty": "Ошибка. Файл пуст"

@@ -11,7 +11,7 @@
   "asset_export.part.language": "Текущий язык",
   "asset_export.imported": "Импортировано: %s",
   "asset_export.imported_reload": "Импортировано: %s. Перезагрузите страницу, чтобы использовать",
-  "asset_export.refused.not_ours": "не файл ресурсов Torch",
+  "asset_export.refused.not_ours": "не файл ресурсов that1client",
   "asset_export.refused.version": "создан для %s, нужен %s",
   "asset_export.refused.empty": "в файле нечего импортировать"
 }

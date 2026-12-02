@@ -2869,7 +2869,7 @@ pub fn run(
         DefaultPlugins
             .set(WindowPlugin {
                 primary_window: Some(Window {
-                    title: "Torch Client".into(),
+                    title: "that1client".into(),
                     resolution: window_size.into(),
                     #[cfg(target_os = "android")]
                     present_mode: bevy::window::PresentMode::AutoNoVsync,

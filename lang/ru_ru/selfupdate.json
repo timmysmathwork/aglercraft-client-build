@@ -1,6 +1,6 @@
 {
   "selfupdate.title": "Доступно обновление",
-  "selfupdate.prompt": "Вышел Torch Client %s, у вас %s.\nСкачать и установить сейчас?\nПосле завершения клиент перезапустится.",
+  "selfupdate.prompt": "Вышел that1client %s, у вас %s.\nСкачать и установить сейчас?\nПосле завершения клиент перезапустится.",
   "selfupdate.dont_show": "Больше не показывать",
   "selfupdate.skip_warning": "Кнопка «Больше не показывать» пропускает все выпуски до %s.",
   "selfupdate.downloading": "Загрузка обновления",

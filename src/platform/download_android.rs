@@ -20,7 +20,7 @@ pub(crate) fn save_with(
     let shown = kept
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| name.to_string());
-    Ok(format!("Download/Torch Client/{shown}"))
+    Ok(format!("Download/that1client/{shown}"))
 }
 
 fn save_fallback(

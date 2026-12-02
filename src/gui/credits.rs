@@ -20,7 +20,7 @@ const BUTTONS: [(&str, &str); 3] = [
 ];
 
 const LINES: &[(Key, &str, u32)] = &[
-    (Key::NONE, "Torch Client", 0xFFFFFF),
+    (Key::NONE, "that1client", 0xFFFFFF),
     (Key::NONE, "", 0),
     (Key::of("credits.licensed_under"), "", 0xE0E0E0),
     (

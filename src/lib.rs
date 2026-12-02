@@ -532,7 +532,7 @@ fn run(args: platform::cli::Args) -> eyre::Result<()> {
     }
     log_info!(
         "net",
-        "Torch Client ({} mode)",
+        "that1client ({} mode)",
         if online { "online" } else { "offline" }
     );
     log_info!(

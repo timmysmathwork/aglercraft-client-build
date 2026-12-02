@@ -99,7 +99,7 @@ mod android {
     pub(super) fn set(text: &str) {
         with(|env, activity| {
             let manager = manager(env, activity)?;
-            let label: JObject = env.new_string("Torch Client")?.into();
+            let label: JObject = env.new_string("that1client")?.into();
             let text: JObject = env.new_string(text)?.into();
             let clip = env
                 .call_static_method(

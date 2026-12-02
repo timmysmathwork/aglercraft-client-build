@@ -345,7 +345,7 @@ fn copy_text(r: &BenchResult) -> String {
     let c = &r.cpu;
     let mut lines = Vec::with_capacity(7);
     lines.push(format!(
-        "Torch Client {} benchmark",
+        "that1client {} benchmark",
         env!("CARGO_PKG_VERSION")
     ));
     lines.push(match (scores.overall, scores.gpu) {
