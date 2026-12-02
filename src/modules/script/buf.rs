@@ -221,7 +221,7 @@ pub(super) fn add(lua: &Lua, t: &Table) -> mlua::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use mlua::Lua;
+    use mlua::{Lua, ObjectLike};
 
     #[test]
     fn reader_reads_what_writer_wrote() {

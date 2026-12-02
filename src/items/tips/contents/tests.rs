@@ -90,7 +90,7 @@ fn compact_container_merges_and_orders_by_total() {
         )]
     };
     let mut out = Vec::new();
-    compact_container_rows(&items, name, &mut out);
+    compact_container_rows(&items, name, 5, true, &mut out);
     let rows: Vec<String> = out.iter().map(|l| text(l)).collect();
     assert_eq!(rows.len(), 6, "{rows:?}");
     assert!(out[..5].iter().all(|line| !line[0].style.italic));
@@ -119,12 +119,12 @@ fn compact_container_keeps_differently_named_stacks_apart() {
         .collect();
     items[0] = ItemStack::Present(ItemStackData::new(ItemKind::Stone, 2));
     let mut out = Vec::new();
-    compact_container_rows(&items, |_| vec![Span::new("n")], &mut out);
+    compact_container_rows(&items, |_| vec![Span::new("n")], 5, true, &mut out);
     assert_eq!(out.len(), 1);
 
     let name = |s: &ItemStack| vec![Span::new(if s.count() == 2 { "special" } else { "n" })];
     out.clear();
-    compact_container_rows(&items, name, &mut out);
+    compact_container_rows(&items, name, 5, true, &mut out);
     assert_eq!(out.len(), 2);
     if has_lang() {
         assert!(text(&out[0]).contains("special"));
@@ -368,4 +368,26 @@ fn only_a_name_or_an_id_alone_is_dynamic() {
     out.clear();
     profile_rows(&profile(None), &mut out);
     assert!(out.is_empty());
+}
+
+#[test]
+fn compact_container_without_counts_lists_names_only() {
+    let stack = |kind, count| ItemStack::Present(ItemStackData::new(kind, count));
+    let items = vec![stack(ItemKind::Dirt, 7), stack(ItemKind::Stone, 3)];
+    let name = |s: &ItemStack| {
+        vec![Span::new(
+            s.as_present().map_or("", |d| d.kind.to_str()).to_owned(),
+        )]
+    };
+    let mut out = Vec::new();
+    compact_container_rows(&items, name, 5, false, &mut out);
+    assert_eq!(out.len(), 2);
+    for line in &out {
+        assert!(!text(line).contains('x'), "no counts: {}", text(line));
+    }
+    out.clear();
+    compact_container_rows(&items, name, 1, true, &mut out);
+    assert_eq!(out.len(), 2, "one shown, one summarized");
+    assert!(out[1][0].style.italic);
+    assert!(text(&out[0]).contains("x"), "counts on: {}", text(&out[0]));
 }

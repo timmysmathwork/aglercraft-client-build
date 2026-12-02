@@ -96,7 +96,7 @@ fn bad_name(name: &str) -> Option<&'static str> {
         Some("the name is too long")
     } else if trimmed
         .chars()
-        .any(|c| matches!(c, '"' | '\\' | '{' | '}' | '<' | '>' | ':' | '*' | '?' | '|'))
+        .any(|c| matches!(c, '"' | '/' | '\\' | '{' | '}' | '<' | '>' | ':' | '*' | '?' | '|'))
     {
         Some("the name has characters a file name cannot hold")
     } else {

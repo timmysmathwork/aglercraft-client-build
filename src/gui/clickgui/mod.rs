@@ -14,7 +14,7 @@ pub(crate) mod theme;
 use bevy::prelude::Vec2;
 
 use crate::gui::keybinds::Bound;
-use crate::lang::{Key, trf};
+use crate::lang::{Key, trn};
 use crate::modules::list::BitList;
 use crate::modules::registry::{
     Category, Kind, ModuleIx, SettingDef, module, module_count, option_label,
@@ -1686,7 +1686,7 @@ impl ClickGuiState {
         let line = (y + h - 15.0).floor();
         p.fill(x + NAV_PAD, line, inner, 1.0, look.nest_hi());
         let n = module_count();
-        let count = trf!("clickgui.count", n);
+        let count = trn!("clickgui.count", n);
         p.text_plain(
             &count,
             x + NAV_PAD,

@@ -86,7 +86,7 @@ impl ClickGuiState {
         for (f, label) in chips {
             let tw = width_of(p, label) + 2.0 * 8.0;
             let on = self.filter == f;
-            let over = active && ui.hovering(cx, cy, tw, CHIP_H_pub());
+            let over = active && ui.hovering(cx, cy, tw, chip_h());
             let bg = if on {
                 look.accent()
             } else if over {
@@ -94,11 +94,11 @@ impl ClickGuiState {
             } else {
                 look.chip()
             };
-            p.rounded_rect(cx, cy, tw, CHIP_H_pub(), 4.0, bg);
+            p.rounded_rect(cx, cy, tw, chip_h(), 4.0, bg);
             p.text_plain(
                 label,
                 cx + 8.0,
-                text_y(cy, CHIP_H_pub()),
+                text_y(cy, chip_h()),
                 if on { theme::TEXT_ON } else { look.text() },
                 look.shadow,
             );
@@ -109,7 +109,7 @@ impl ClickGuiState {
         }
 
         // The list itself.
-        let top = cy + CHIP_H_pub() + 4.0;
+        let top = cy + chip_h() + 4.0;
         let view_h = (my + mh - 4.0 - top).max(0.0);
         let query = self.field.text.clone();
         let mut visible: Vec<&'static ModuleDef> = Vec::new();
@@ -189,7 +189,7 @@ impl ClickGuiState {
         }
 
         // The pill and the Settings button anchor the right edge.
-        let pill_x = (x + w - 6.0 - ROW_PILL_W_pub()).floor();
+        let pill_x = (x + w - 6.0 - row_pill_w()).floor();
         let st_label = crate::lang::tr!("clickgui.row_settings");
         let st_w = (width_of(p, st_label) + 2.0 * SETTINGS_BTN_PAD).floor();
         let st_x = (pill_x - COL_GAP - st_w).floor();
@@ -247,12 +247,12 @@ impl ClickGuiState {
         }
 
         // Toggle pill: clicking it or the bare row toggles the module.
-        let pill_y = y + (h - ROW_PILL_H_pub()) * 0.5;
+        let pill_y = y + (h - row_pill_h()) * 0.5;
         row_pill(p, look, pill_x, pill_y, on);
         if hovered && ui.input.left_click {
             let on_pill = ui
                 .mouse()
-                .is_some_and(|c| inside_pub(c, pill_x, pill_y, ROW_PILL_W_pub(), ROW_PILL_H_pub()));
+                .is_some_and(|c| inside_at(c, pill_x, pill_y, row_pill_w(), row_pill_h()));
             let _ = on_pill;
             store().toggle(m.id);
         }
@@ -522,27 +522,27 @@ impl ClickGuiState {
 }
 
 // Small adapters so this file reads the same constants the shell owns.
-fn CHIP_H_pub() -> f32 {
+fn chip_h() -> f32 {
     if cfg!(feature = "module_panel") {
         24.0
     } else {
         14.0
     }
 }
-fn ROW_PILL_W_pub() -> f32 {
+fn row_pill_w() -> f32 {
     if cfg!(feature = "module_panel") {
         26.0
     } else {
         21.0
     }
 }
-fn ROW_PILL_H_pub() -> f32 {
+fn row_pill_h() -> f32 {
     if cfg!(feature = "module_panel") {
         14.0
     } else {
         11.0
     }
 }
-fn inside_pub(at: bevy::math::Vec2, x: f32, y: f32, w: f32, h: f32) -> bool {
+fn inside_at(at: bevy::math::Vec2, x: f32, y: f32, w: f32, h: f32) -> bool {
     at.x >= x && at.x < x + w && at.y >= y && at.y < y + h
 }

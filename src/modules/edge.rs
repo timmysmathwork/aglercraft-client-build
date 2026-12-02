@@ -71,8 +71,8 @@ mod tests {
     #[test]
     fn an_edge_reports_each_transition_once() {
         let s = Store::from_registry();
-        let e = Edge::new(Id::TriggerBot);
-        let i = Id::TriggerBot;
+        let e = Edge::new(Id::Keystrokes);
+        let i = Id::Keystrokes;
 
         assert_eq!(e.poll(&s), Phase::Off, "nobody has touched it");
         s.set_enabled(i, true);
@@ -94,22 +94,29 @@ mod tests {
     #[test]
     fn a_start_and_stop_before_the_first_poll_is_not_a_stop() {
         let s = Store::from_registry();
-        let e = Edge::new(Id::TriggerBot);
-        let i = Id::TriggerBot;
+        let e = Edge::new(Id::Keystrokes);
+        let i = Id::Keystrokes;
         s.set_enabled(i, true);
         s.set_enabled(i, false);
         assert_eq!(e.poll(&s), Phase::Off, "nothing was set up to put back");
     }
 
     #[test]
-    fn a_profile_change_is_an_edge_too() {
+    fn a_profile_change_no_longer_gates_a_built_in() {
+        // Cheat removal made every built-in Legit, so the Legit/Blatant
+        // profile no longer switches built-ins off; only script mods still
+        // carry a tier. An edge must not fire for a built-in on a change.
         let s = Store::from_registry();
-        let e = Edge::new(Id::Flight);
+        let e = Edge::new(Id::ToggleSprint);
         s.set_profile(Mode::Blatant);
-        s.set_enabled(Id::Flight, true);
+        s.set_enabled(Id::ToggleSprint, true);
         assert_eq!(e.poll(&s), Phase::Started);
         s.set_profile(Mode::Normal);
-        assert_eq!(e.poll(&s), Phase::Stopped, "Normal does not permit Flight");
-        assert!(s.armed(Id::Flight), "and the switch is still the player's");
+        assert_eq!(
+            e.poll(&s),
+            Phase::Running,
+            "Normal still permits a Legit built-in"
+        );
+        assert!(s.armed(Id::ToggleSprint), "and the switch is still the player's");
     }
 }

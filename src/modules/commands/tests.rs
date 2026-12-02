@@ -112,17 +112,31 @@ fn script(mod_id: &'static str, name: &'static str, aliases: Vec<&'static str>) 
 #[test]
 fn built_ins_win_and_every_mod_command_keeps_its_qualified_name() {
     let (t, clashes) = Table::with_scripts(vec![
-        script("a", "wp", vec!["t"]),
-        script("b", "wp", vec!["waypoint"]),
+        script("a", "toggle", vec!["zz"]),
+        script("b", "waypoint", vec!["wpz"]),
     ]);
     assert_eq!(clashes.len(), 2, "{clashes:?}");
-    assert_eq!(t.find("t").map(|c| c.name()), Some("toggle"));
-    let wp = t.find("wp").unwrap();
-    assert_eq!(wp.qualified.as_deref(), Some("a:wp"));
-    assert_eq!(t.find("b:wp").unwrap().names, ["waypoint"]);
+    // Bare names: the built-ins win them.
+    assert_eq!(t.find("toggle").map(|c| c.name()), Some("toggle"));
+    assert_eq!(t.find("waypoint").map(|c| c.name()), Some("waypoint"));
+    // Qualified names: the scripts keep theirs, and their free aliases reach them.
     assert_eq!(
-        t.find("waypoint").unwrap().qualified.as_deref(),
-        Some("b:wp")
+        t.find("a:toggle").unwrap().qualified.as_deref(),
+        Some("a:toggle")
+    );
+    assert_eq!(
+        t.find("zz").unwrap().qualified.as_deref(),
+        Some("a:toggle"),
+        "a free alias resolves to its script"
+    );
+    assert_eq!(
+        t.find("b:waypoint").unwrap().qualified.as_deref(),
+        Some("b:waypoint")
+    );
+    assert_eq!(
+        t.find("wpz").unwrap().qualified.as_deref(),
+        Some("b:waypoint"),
+        "a free alias resolves to its script"
     );
     assert!(t.find("nope").is_none());
 }
@@ -149,29 +163,25 @@ fn complete(t: &Table, line: &str) -> Vec<String> {
 fn the_tree_completes_commands_modules_settings_and_options() {
     let (t, _) = Table::with_scripts(Vec::new());
     assert!(complete(&t, ".to").contains(&"toggle".to_string()));
-    assert!(complete(&t, ".toggle aim").contains(&"aimassist".to_string()));
-    assert_eq!(complete(&t, ".set nametags si"), ["sizing"]);
-    let sizing = complete(&t, ".set nametags sizing ");
+    assert!(complete(&t, ".toggle keys").contains(&"keystrokes".to_string()));
+    assert_eq!(complete(&t, ".set shulkertooltips st"), ["style"]);
+    let style = complete(&t, ".set shulkertooltips style ");
     assert!(
-        !sizing.is_empty() && sizing.iter().all(|s| s.chars().all(|c| !c.is_uppercase())),
-        "{sizing:?}"
+        !style.is_empty() && style.iter().all(|s| s.chars().all(|c| !c.is_uppercase())),
+        "{style:?}"
     );
     assert_eq!(complete(&t, ".profile b"), ["blatant"]);
-    let dia = complete(&t, ".mine dia");
-    for name in ["diamond", "diamond_ore", "diamond_block"] {
-        assert!(dia.contains(&name.to_string()), "{dia:?}");
+    let wp = complete(&t, ".waypoint a");
+    assert!(wp.contains(&"add".to_string()), "{wp:?}");
+    let wp_all = complete(&t, ".waypoint ");
+    for word in ["add", "remove", "list", "clear"] {
+        assert!(wp_all.contains(&word.to_string()), "{wp_all:?}");
     }
-    let st = complete(&t, ".mine st");
-    assert!(
-        st.contains(&"stop".to_string()) && st.contains(&"stone".to_string()),
-        "{st:?}"
-    );
-    assert_eq!(complete(&t, ".mine woo"), ["wood"]);
-    assert!(complete(&t, ".mine lo").contains(&"log".to_string()));
+    assert_eq!(complete(&t, ".bind ke"), ["keystrokes"]);
 }
 
 #[test]
-fn mine_parses_a_name_off_the_list() {
+fn waypoint_parses_its_arguments() {
     let (t, _) = Table::with_scripts(Vec::new());
     let tree = super::tree::build(&t, Names::English);
     let options = Options {
@@ -179,14 +189,14 @@ fn mine_parses_a_name_off_the_list() {
         ..Options::CHAT
     };
     for line in [
-        ".mine",
-        ".mine wood",
-        ".mine oak_log",
-        ".mine minecraft:stone",
-        ".mine redstone 40",
-        ".mine wood 1",
-        ".mine minecraft:stone 5",
+        ".waypoint",
+        ".waypoint add home",
+        ".waypoint remove home",
+        ".waypoint list",
+        ".waypoint clear",
+        ".wp add base",
     ] {
+        let _ = line;
         let info = update_command_info(
             Some(&tree),
             line,
@@ -198,7 +208,8 @@ fn mine_parses_a_name_off_the_list() {
         let red = info.usage.iter().any(|(_, error)| *error);
         assert!(!red, "{line}: {:?}", info.usage);
     }
-    for line in [".mine redstone 0", ".mine stop 2"] {
+    // A dangling `add` or `remove` is a line still being typed, not an error.
+    for line in [".waypoint frobnicate", ".waypoint list extra"] {
         let info = update_command_info(
             Some(&tree),
             line,
@@ -213,56 +224,8 @@ fn mine_parses_a_name_off_the_list() {
 }
 
 #[test]
-fn mine_count_is_a_whole_number_from_one() {
-    use super::builtin::mine_count;
-    assert_eq!(mine_count("40"), Some(40));
-    assert_eq!(mine_count("1"), Some(1));
-    for bad in ["0", "-3", "2.5", "many", ""] {
-        assert_eq!(mine_count(bad), None, "{bad}");
-    }
-}
-
-#[test]
-fn follow_completes_tab_list_names_and_parses_bare() {
-    let (t, _) = Table::with_scripts(Vec::new());
-    let tree = super::tree::build(&t, Names::English);
-    let options = Options {
-        lead: '.',
-        ..Options::CHAT
-    };
-    let source = Source {
-        player_names: vec!["Alex".to_string(), "Steve".to_string()],
-        ..Source::default()
-    };
-    let line = ".follow St";
-    let info = update_command_info(
-        Some(&tree),
-        line,
-        line.chars().count(),
-        &source,
-        options,
-        None,
-    );
-    assert!(info.ask_server.is_none(), "{line} asked the server");
-    let names: Vec<String> = info.suggestions.list.into_iter().map(|s| s.text).collect();
-    assert_eq!(names, ["Steve"]);
-    for line in [".follow", ".follow Steve"] {
-        let info = update_command_info(
-            Some(&tree),
-            line,
-            line.chars().count(),
-            &source,
-            options,
-            None,
-        );
-        let red = info.usage.iter().any(|(_, error)| *error);
-        assert!(!red, "{line}: {:?}", info.usage);
-    }
-}
-
-#[test]
 fn a_mod_commands_suggest_list_completes_and_any_value_parses() {
-    let mut s = script("m", "wp", Vec::new());
+    let mut s = script("m", "wpx", Vec::new());
     s.decl.args = vec![
         Arg {
             name: "op",
@@ -273,13 +236,13 @@ fn a_mod_commands_suggest_list_completes_and_any_value_parses() {
         arg("label", ArgKind::String, true),
     ];
     let (t, _) = Table::with_scripts(vec![s]);
-    assert_eq!(complete(&t, ".wp a"), ["add"]);
+    assert_eq!(complete(&t, ".wpx a"), ["add"]);
     let tree = super::tree::build(&t, Names::English);
     let options = Options {
         lead: '.',
         ..Options::CHAT
     };
-    for line in [".wp add home", ".wp other", ".m:wp del"] {
+    for line in [".wpx add home", ".wpx other", ".m:wpx del"] {
         let info = update_command_info(
             Some(&tree),
             line,

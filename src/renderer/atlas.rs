@@ -1617,11 +1617,14 @@ mod tests {
             let [u0, v0, u1, v1] = SpriteTile { tile, span: 1 }.uv_rect(grid);
             let (col, row) = grid.cell(tile);
             assert_eq!((col, row), (tile % 37, tile / 37));
-            let centre = [[(u0 + u1) / 2.0, (v0 + v1) / 2.0]; 4];
-            assert_eq!(
-                crate::renderer::tile_colors::tile_of_uv(&centre, grid),
-                tile
-            );
+            #[cfg(feature = "render_lod")]
+            {
+                let centre = [[(u0 + u1) / 2.0, (v0 + v1) / 2.0]; 4];
+                assert_eq!(
+                    crate::renderer::tile_colors::tile_of_uv(&centre, grid),
+                    tile
+                );
+            }
         }
         let [u0, v0, u1, v1] = SpriteTile {
             tile: 37 + 5,
