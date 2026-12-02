@@ -172,6 +172,9 @@ pub struct State {
     browse_panes: Panes,
 
     changed: bool,
+    /// A download just finished installing: hop back to the Resource Packs
+    /// tab on the next frame so the pack lands there right away.
+    installed_return: bool,
     inbox: Arc<Mutex<Inbox>>,
     lang_epoch: u32,
 }
@@ -207,6 +210,7 @@ impl Default for State {
             installed_projects: HashSet::new(),
             browse_panes: Panes::default(),
             changed: false,
+            installed_return: false,
             inbox: Arc::default(),
             lang_epoch: 0,
         }
@@ -234,6 +238,11 @@ impl State {
 
     pub fn take_changed(&mut self) -> bool {
         std::mem::take(&mut self.changed)
+    }
+
+    /// Whether a finished install asked to hop back to the Resource Packs tab.
+    pub fn take_installed_return(&mut self) -> bool {
+        std::mem::take(&mut self.installed_return)
     }
 
     fn scan(&mut self) {
@@ -297,6 +306,7 @@ impl State {
             let state = match result {
                 Ok(_) => {
                     self.changed = true;
+                    self.installed_return = true;
                     self.installed_projects.insert(id.clone());
                     self.scan();
                     Download::Done
@@ -551,6 +561,12 @@ pub fn draw(p: &mut Painter, state: &mut GuiState, ctx: &ScreenCtx) {
         {
             st.delete(i);
         }
+    }
+
+    // The pack is installed: land it on the Resource Packs tab right away.
+    if st.take_installed_return() {
+        state.nav = Some(Screen::ResourcePacks);
+        return;
     }
 
     if Button::new(

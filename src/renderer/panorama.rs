@@ -103,6 +103,7 @@ fn setup(
 ) {
     let dir = crate::assets_root().join("textures/gui/title/background");
 
+    let mut loaded = 0usize;
     for face in &FACES {
         let path = dir.join(face.file);
         let img = match crate::platform::assets::open_image(&path) {
@@ -116,6 +117,7 @@ fn setup(
                 continue;
             }
         };
+        loaded += 1;
         let (w, h) = img.dimensions();
         let mut texture = super::rgba_image(w, h, img.into_raw(), RenderAssetUsages::RENDER_WORLD);
         texture.sampler = bevy::image::ImageSampler::linear();
@@ -140,6 +142,13 @@ fn setup(
             RenderLayers::layer(PANORAMA_LAYER),
             PanoramaLayerTag,
         ));
+    }
+
+    if loaded == 0 {
+        // No panorama textures at all: mark the panorama absent so the
+        // title screen falls back to the dirt background instead of
+        // drawing nothing.
+        ABSENT.store(true, std::sync::atomic::Ordering::Relaxed);
     }
 
     commands.spawn((
