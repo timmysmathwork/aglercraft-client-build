@@ -177,6 +177,11 @@ inherits = "release"
 opt-level = 3
 strip = false
 
+# Memory relief for 4 GB build machines: the PBR crate exceeds memory during
+# codegen at higher opt levels (the client crate still needs ~6 GB to link).
+[profile.web.package.bevy_pbr]
+opt-level = 0
+
 [profile.android]
 inherits = "release"
 strip = true
