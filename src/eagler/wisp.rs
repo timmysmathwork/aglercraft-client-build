@@ -23,24 +23,41 @@ pub(super) enum Inbound {
 }
 
 pub(super) async fn open(url: &str, server: &ServerAddr) -> eyre::Result<(Socket, Stream)> {
-    let mut socket = Socket::connect(url).await?;
-    let credit = loop {
-        match socket.recv().await? {
-            Some(Frame::Binary(frame)) => {
-                if let Some(credit) = opening_credit(&frame) {
-                    break credit;
+    let opening = async {
+        let mut socket = Socket::connect(url).await?;
+        let credit = loop {
+            match socket.recv().await? {
+                Some(Frame::Binary(frame)) => {
+                    if let Some(credit) = opening_credit(&frame) {
+                        break credit;
+                    }
                 }
+                Some(Frame::Close(Some(reason))) => {
+                    eyre::bail!("the proxy closed the connection: {reason}")
+                }
+                Some(Frame::Close(None)) | None => {
+                    eyre::bail!("the proxy closed the connection without saying why")
+                }
+                Some(Frame::Text(_) | Frame::Other) => {}
             }
-            Some(Frame::Close(Some(reason))) => {
-                eyre::bail!("the proxy closed the connection: {reason}")
-            }
-            Some(Frame::Close(None)) | None => {
-                eyre::bail!("the proxy closed the connection without saying why")
-            }
-            Some(Frame::Text(_) | Frame::Other) => {}
-        }
+        };
+        socket.send_binary(connect(server)).await?;
+        eyre::Ok((socket, credit))
     };
-    socket.send_binary(connect(server)).await?;
+    // A proxy that accepts the websocket but never grants the opening credit
+    // would otherwise hang the join forever.
+    let (socket, credit) = match crate::platform::time::timeout(
+        super::handshake::STEP_TIMEOUT,
+        opening,
+    )
+    .await
+    {
+        Ok(outcome) => outcome?,
+        Err(()) => eyre::bail!(
+            "no opening credit from {url} within {} seconds",
+            super::handshake::STEP_TIMEOUT.as_secs()
+        ),
+    };
     Ok((socket, Stream { credit }))
 }
 
