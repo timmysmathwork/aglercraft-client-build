@@ -952,10 +952,16 @@ impl ClickGuiState {
 
             let fade = 1.0 - 0.06 * (1.0 - pop);
             let (mx, my, mw, mh) = self.main;
+            // `scaled_in` translates by (x, y) on top of scaling, so passing
+            // the main rect's origin here would offset every page by it —
+            // the whole module list sat off to the side. The offset must
+            // cancel out at fade = 1: pivot the fade around the main area's
+            // center instead, so pages land exactly in `self.main`.
+            let (px, py) = (mx + mw * 0.5, my + mh * 0.5);
             p.scaled_in(
                 fade,
-                mx,
-                my,
+                px * (1.0 - fade),
+                py * (1.0 - fade),
                 |p| {
                     match self.page {
                         Page::Modules => {
