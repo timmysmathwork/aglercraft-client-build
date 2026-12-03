@@ -176,10 +176,18 @@ incremental = false
 inherits = "release"
 opt-level = 3
 strip = false
+# wasm never unwinds across the JS boundary, so landing pads are dead weight;
+# dropping them cuts the final crate's codegen enough to link on 4 GB machines.
+panic = "abort"
 
 # Memory relief for 4 GB build machines: the PBR crate exceeds memory during
 # codegen at higher opt levels (the client crate still needs ~6 GB to link).
 [profile.web.package.bevy_pbr]
+opt-level = 0
+
+# Same relief for the client crate itself when linking on 4 GB machines;
+# override to a higher level on big machines with CARGO_PROFILE_WEB_PACKAGE_TORCH_CLIENT_OPT_LEVEL.
+[profile.web.package.torch-client]
 opt-level = 0
 
 [profile.android]

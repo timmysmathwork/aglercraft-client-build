@@ -110,7 +110,14 @@ if python3 tools/artifact_name.py has microsoft_web "$@" \
 fi
 
 echo "==> cargo rustc --lib --crate-type cdylib --profile $PROFILE --target $TARGET $*"
-cargo rustc --lib --crate-type cdylib --profile "$PROFILE" --target "$TARGET" "$@"
+# RUSTC_EXTRA: extra rustc flags for the final crate only (deps keep the
+# profile defaults). Used to trim rustc's working set on small machines,
+# e.g. "-C codegen-units=256 -Z threads=1 -Z fewer-names=yes".
+if [[ -n "${RUSTC_EXTRA:-}" ]]; then
+  cargo rustc --lib --crate-type cdylib --profile "$PROFILE" --target "$TARGET" "$@" -- $RUSTC_EXTRA
+else
+  cargo rustc --lib --crate-type cdylib --profile "$PROFILE" --target "$TARGET" "$@"
+fi
 mark "cargo"
 
 SEED=0
